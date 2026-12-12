@@ -118,7 +118,7 @@
             padding: 20px;
             border-radius: 12px;
             border-left: 4px solid #e94560;
-            max-width: 300px;
+            max-width: 320px;
             backdrop-filter: blur(5px);
             z-index: 20;
         }
@@ -213,7 +213,7 @@
 
     <!-- Информационная панель -->
     <div id="info-panel">
-        <h2>🚀 Последняя миссия</h2>
+        <h2>🚀 Ближайшая миссия SpaceX</h2>
         <p id="mission-name">Загрузка данных...</p>
         <p id="rocket-type">Ракета: ---</p>
         <p id="launch-date">Дата запуска: ---</p>
@@ -228,7 +228,7 @@
     </div>
 
     <button id="launch-btn" disabled>Запуск</button>
-    <div id="loading">📡 Подключение к SpaceX API...</div>
+    <div id="loading">📡 Подключение к Launch Library 2...</div>
 
     <script>
         // 1. Генерация звёзд
@@ -245,7 +245,7 @@
             starsContainer.appendChild(star);
         }
 
-        // 2. Получение данных из SpaceX API
+        // 2. Получение данных из Launch Library 2 (The Space Devs)
         let launchData = null;
         const missionEl = document.getElementById('mission-name');
         const rocketEl = document.getElementById('rocket-type');
@@ -262,37 +262,40 @@
         async function fetchLatestLaunch() {
             loadingEl.style.display = 'block';
             try {
-                const response = await fetch('https://api.spacexdata.com/v5/launches/latest');
+                // Launch Library 2 — ближайший предстоящий запуск SpaceX
+                const response = await fetch(
+                    'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=1&lsp__name=SpaceX&ordering=net'
+                );
                 if (!response.ok) throw new Error('Ошибка запроса API');
-                const data = await response.json();
+                const json = await response.json();
+                const data = json.results[0];
+
+                if (!data) {
+                    throw new Error('Нет предстоящих запусков SpaceX');
+                }
+
                 launchData = data;
 
+                // Название миссии
                 missionEl.textContent = `Миссия: ${data.name}`;
 
-                // Получаем название ракеты (второй запрос)
-                let rocketName = data.rocket;
-                try {
-                    const rocketRes = await fetch(`https://api.spacexdata.com/v4/rockets/${data.rocket}`);
-                    if (rocketRes.ok) {
-                        const rocketData = await rocketRes.json();
-                        rocketName = rocketData.name;
-                    }
-                } catch (e) {
-                    console.warn('Не удалось получить название ракеты', e);
-                }
+                // Название ракеты
+                const rocketName = data.rocket?.configuration?.name || 'Неизвестно';
                 rocketEl.textContent = `Ракета: ${rocketName}`;
 
-                const date = new Date(data.date_utc);
+                // Дата запуска (поле net — No Earlier Than)
+                const date = new Date(data.net);
                 dateEl.textContent = `Дата запуска: ${date.toLocaleString('ru-RU')}`;
 
-                // Значок статуса
+                // Статус
+                const statusName = data.status?.name || '';
                 let statusHtml = '';
-                if (data.success === true) {
-                    statusHtml = '<span class="status-badge status-success">✅ Успешно</span>';
-                } else if (data.success === false) {
+                if (statusName.includes('Success') || statusName.includes('Go for Launch')) {
+                    statusHtml = '<span class="status-badge status-success">✅ Готов к запуску</span>';
+                } else if (statusName.includes('Failure')) {
                     statusHtml = '<span class="status-badge status-fail">❌ Неудача</span>';
-                } else if (data.upcoming) {
-                    statusHtml = '<span class="status-badge status-upcoming">⏳ Предстоящий</span>';
+                } else {
+                    statusHtml = '<span class="status-badge status-upcoming">⏳ Ожидается</span>';
                 }
                 statusContainer.innerHTML = statusHtml;
 
@@ -333,8 +336,8 @@
 
                     // Обновление HUD (симуляция)
                     const progress = (bottomPos - 60) / (maxBottom - 60);
-                    const altitude = (progress * 200).toFixed(1); // до 200 км
-                    const speed = Math.min(progress * 28000, 28000).toFixed(0); // до 28000 км/ч
+                    const altitude = (progress * 200).toFixed(1);
+                    const speed = Math.min(progress * 28000, 28000).toFixed(0);
                     const elapsed = ((now - startTime) / 1000).toFixed(0);
                     const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
                     const secs = String(elapsed % 60).padStart(2, '0');

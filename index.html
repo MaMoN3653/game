@@ -3,375 +3,229 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Визуализация запуска SpaceX</title>
+    <title>Gobkit 3D Shooter Demo</title>
     <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background: linear-gradient(to bottom, #000010, #000428, #004e92);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: white;
+        body { margin: 0; overflow: hidden; background-color: #111; color: white; font-family: sans-serif; }
+        #info {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(0,0,0,0.7); padding: 10px 20px;
+            border-radius: 8px; pointer-events: none; z-index: 100;
         }
-
-        /* Звёздный фон */
-        .stars {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background: transparent;
-            z-index: 0;
-        }
-        .star {
-            position: absolute;
-            background: white;
-            border-radius: 50%;
-            opacity: 0.8;
-            animation: twinkle 2s infinite alternate;
-        }
-        @keyframes twinkle {
-            from { opacity: 0.2; }
-            to { opacity: 1; }
-        }
-
-        /* Стартовая площадка */
-        .launch-pad {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 60px;
-            background: #1a1a2e;
-            border-top: 3px solid #e94560;
-            z-index: 2;
-        }
-
-        /* Контейнер ракеты */
-        #rocket-container {
-            position: absolute;
-            bottom: 60px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-            transition: bottom 0.1s linear;
-        }
-
-        /* Ракета на чистом CSS */
-        .rocket-body {
-            width: 40px;
-            height: 80px;
-            background: linear-gradient(90deg, #ccc, #fff, #ccc);
-            border-radius: 50% 50% 10% 10%;
-            position: relative;
-            margin: 0 auto;
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
-        }
-        .rocket-window {
-            width: 16px;
-            height: 16px;
-            background: #4facfe;
-            border-radius: 50%;
-            position: absolute;
-            top: 20px;
-            left: 12px;
-            border: 2px solid #333;
-            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
-        }
-        .rocket-fin {
-            width: 0;
-            height: 0;
-            border-left: 10px solid transparent;
-            border-right: 10px solid transparent;
-            border-bottom: 25px solid #e94560;
-            position: absolute;
-            bottom: 0;
-        }
-        .fin-left { left: -20px; transform: rotate(10deg); }
-        .fin-right { right: -20px; transform: rotate(-10deg); }
-
-        /* Пламя */
-        .flame {
-            width: 20px;
-            height: 40px;
-            background: radial-gradient(circle, #ffdd00, #ff6600, transparent);
-            position: absolute;
-            bottom: -35px;
-            left: 50%;
-            transform: translateX(-50%);
-            border-radius: 50% 50% 20% 20%;
-            animation: flicker 0.1s infinite alternate;
-            opacity: 0;
-        }
-        .rocket-launching .flame {
-            opacity: 1;
-        }
-        @keyframes flicker {
-            from { height: 35px; opacity: 0.8; }
-            to { height: 50px; opacity: 1; }
-        }
-
-        /* Информационная панель */
-        #info-panel {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 20px;
-            border-radius: 12px;
-            border-left: 4px solid #e94560;
-            max-width: 320px;
-            backdrop-filter: blur(5px);
-            z-index: 20;
-        }
-        #info-panel h2 {
-            margin: 0 0 10px 0;
-            font-size: 1.2rem;
-            color: #4facfe;
-        }
-        #info-panel p {
-            margin: 5px 0;
-            font-size: 0.9rem;
-            color: #ddd;
-            line-height: 1.4;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: bold;
-            margin-top: 8px;
-        }
-        .status-success { background: #00b894; color: #fff; }
-        .status-fail { background: #d63031; color: #fff; }
-        .status-upcoming { background: #fdcb6e; color: #000; }
-
-        /* Кнопка управления */
-        #launch-btn {
-            position: absolute;
-            bottom: 30px;
-            right: 30px;
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            background: #e94560;
-            color: white;
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            z-index: 20;
-            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
-            transition: transform 0.2s;
-        }
-        #launch-btn:hover { transform: scale(1.05); }
-        #launch-btn:disabled { background: #555; cursor: not-allowed; transform: none; box-shadow: none; }
-
-        /* Загрузка */
-        #loading {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 1.5rem;
-            color: #4facfe;
-            z-index: 30;
-            display: none;
-        }
-
-        /* HUD с данными полёта */
-        #hud {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 15px 20px;
-            border-radius: 12px;
-            border-right: 4px solid #4facfe;
-            font-family: 'Courier New', monospace;
-            font-size: 0.9rem;
-            z-index: 20;
-            display: none;
-            backdrop-filter: blur(5px);
-        }
-        #hud .hud-line { margin: 5px 0; color: #4facfe; }
-        #hud .hud-value { color: #fff; font-weight: bold; }
+        #score { color: #4facfe; font-weight: bold; font-size: 1.2rem; }
+        #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; z-index: 200; }
     </style>
 </head>
 <body>
-
-    <div class="stars" id="stars"></div>
-    <div class="launch-pad"></div>
-
-    <!-- Ракета -->
-    <div id="rocket-container">
-        <div class="rocket-body">
-            <div class="rocket-window"></div>
-            <div class="rocket-fin fin-left"></div>
-            <div class="rocket-fin fin-right"></div>
-        </div>
-        <div class="flame"></div>
+    <div id="info">
+        <div>Счёт: <span id="score">0</span></div>
+        <div style="font-size: 0.8rem; color: #aaa;">Кликните по монстру, чтобы убить его</div>
     </div>
+    <div id="loading">Загрузка модели с Gobkit...</div>
 
-    <!-- Информационная панель -->
-    <div id="info-panel">
-        <h2>🚀 Ближайшая миссия SpaceX</h2>
-        <p id="mission-name">Загрузка данных...</p>
-        <p id="rocket-type">Ракета: ---</p>
-        <p id="launch-date">Дата запуска: ---</p>
-        <div id="status-container"></div>
-    </div>
-
-    <!-- HUD с данными полёта -->
-    <div id="hud">
-        <div class="hud-line">Высота: <span class="hud-value" id="hud-altitude">0 км</span></div>
-        <div class="hud-line">Скорость: <span class="hud-value" id="hud-speed">0 км/ч</span></div>
-        <div class="hud-line">Время: <span class="hud-value" id="hud-time">T+00:00</span></div>
-    </div>
-
-    <button id="launch-btn" disabled>Запуск</button>
-    <div id="loading">📡 Подключение к Launch Library 2...</div>
-
-    <script>
-        // 1. Генерация звёзд
-        const starsContainer = document.getElementById('stars');
-        for (let i = 0; i < 150; i++) {
-            const star = document.createElement('div');
-            star.className = 'star';
-            const size = Math.random() * 3 + 1;
-            star.style.width = size + 'px';
-            star.style.height = size + 'px';
-            star.style.left = Math.random() * 100 + '%';
-            star.style.top = Math.random() * 100 + '%';
-            star.style.animationDelay = Math.random() * 2 + 's';
-            starsContainer.appendChild(star);
+    <!-- Подключаем Three.js через CDN (Import Map) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            }
         }
+    </script>
 
-        // 2. Получение данных из Launch Library 2 (The Space Devs)
-        let launchData = null;
-        const missionEl = document.getElementById('mission-name');
-        const rocketEl = document.getElementById('rocket-type');
-        const dateEl = document.getElementById('launch-date');
-        const statusContainer = document.getElementById('status-container');
-        const launchBtn = document.getElementById('launch-btn');
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 1. Инициализация сцены ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111122);
+        scene.fog = new THREE.Fog(0x111122, 10, 30);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(3, 3, 5);
+        camera.lookAt(0, 1, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        // Управление камерой (чтобы можно было осмотреться)
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 1, 0);
+        controls.enableDamping = true;
+
+        // Освещение
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(2, 5, 3);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // Земля
+        const groundGeo = new THREE.PlaneGeometry(20, 20);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.8 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // --- 2. Загрузка модели через Gobkit API ---
         const loadingEl = document.getElementById('loading');
-        const rocketContainer = document.getElementById('rocket-container');
-        const hud = document.getElementById('hud');
-        const hudAltitude = document.getElementById('hud-altitude');
-        const hudSpeed = document.getElementById('hud-speed');
-        const hudTime = document.getElementById('hud-time');
+        const scoreEl = document.getElementById('score');
+        let score = 0;
+        let monsterModel = null;
+        let mixer = null;
+        let isDead = false;
+        let currentAction = null;
 
-        async function fetchLatestLaunch() {
-            loadingEl.style.display = 'block';
+        const loader = new GLTFLoader();
+
+        // Запрашиваем манифест, чтобы получить актуальный URL модели
+        async function loadGobkitModel() {
             try {
-                // Launch Library 2 — ближайший предстоящий запуск SpaceX
-                const response = await fetch(
-                    'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=1&lsp__name=SpaceX&ordering=net'
-                );
-                if (!response.ok) throw new Error('Ошибка запроса API');
-                const json = await response.json();
-                const data = json.results[0];
+                // Запрос к открытому манифесту Gobkit
+                const res = await fetch('https://gobkit.com/api/free', {
+                    headers: { 'Cache-Control': 'no-cache' }
+                });
+                if (!res.ok) throw new Error('Ошибка сети');
+                const manifest = await res.json();
 
-                if (!data) {
-                    throw new Error('Нет предстоящих запусков SpaceX');
+                // Ищем любого монстра в манифесте
+                let modelUrl = null;
+                // Структура манифеста может меняться, поэтому ищем гибко
+                if (manifest.packs && Array.isArray(manifest.packs)) {
+                    for (const pack of manifest.packs) {
+                        if (pack.models && Array.isArray(pack.models)) {
+                            for (const m of pack.models) {
+                                if (m.url && m.url.endsWith('.glb')) {
+                                    modelUrl = m.url;
+                                    break;
+                                }
+                            }
+                        }
+                        if (modelUrl) break;
+                    }
+                }
+                // Если не нашли в packs, проверяем плоский массив glbs
+                if (!modelUrl && manifest.glbs && manifest.glbs.length > 0) {
+                    modelUrl = manifest.glbs[0];
                 }
 
-                launchData = data;
+                if (!modelUrl) throw new Error('URL модели не найден в манифесте');
+                
+                console.log('Загружаем модель:', modelUrl);
 
-                // Название миссии
-                missionEl.textContent = `Миссия: ${data.name}`;
+                // Загружаем GLB
+                loader.load(modelUrl, (gltf) => {
+                    monsterModel = gltf.scene;
+                    monsterModel.position.set(0, 0, 0);
+                    monsterModel.traverse((node) => {
+                        if (node.isMesh) {
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+                    scene.add(monsterModel);
 
-                // Название ракеты
-                const rocketName = data.rocket?.configuration?.name || 'Неизвестно';
-                rocketEl.textContent = `Ракета: ${rocketName}`;
+                    // Настройка анимаций
+                    mixer = new THREE.AnimationMixer(monsterModel);
+                    
+                    // Ищем клипы idle и dead по именам
+                    const idleClip = THREE.AnimationClip.findByName(gltf.animations, 'idle') || gltf.animations[0];
+                    const deadClip = THREE.AnimationClip.findByName(gltf.animations, 'dead');
 
-                // Дата запуска (поле net — No Earlier Than)
-                const date = new Date(data.net);
-                dateEl.textContent = `Дата запуска: ${date.toLocaleString('ru-RU')}`;
+                    if (idleClip) {
+                        currentAction = mixer.clipAction(idleClip);
+                        currentAction.play();
+                    }
 
-                // Статус
-                const statusName = data.status?.name || '';
-                let statusHtml = '';
-                if (statusName.includes('Success') || statusName.includes('Go for Launch')) {
-                    statusHtml = '<span class="status-badge status-success">✅ Готов к запуску</span>';
-                } else if (statusName.includes('Failure')) {
-                    statusHtml = '<span class="status-badge status-fail">❌ Неудача</span>';
-                } else {
-                    statusHtml = '<span class="status-badge status-upcoming">⏳ Ожидается</span>';
-                }
-                statusContainer.innerHTML = statusHtml;
+                    // Сохраняем dead клип для использования при клике
+                    window.deadClip = deadClip;
 
-                launchBtn.disabled = false;
-                launchBtn.textContent = 'Запуск';
+                    loadingEl.style.display = 'none';
+                }, undefined, (err) => {
+                    console.error('Ошибка загрузки GLB:', err);
+                    loadingEl.textContent = 'Ошибка загрузки модели. Проверьте консоль.';
+                });
 
             } catch (error) {
-                console.error('Ошибка получения данных:', error);
-                missionEl.textContent = '⚠️ Не удалось загрузить данные, обновите страницу';
-                launchBtn.disabled = false;
-                launchBtn.textContent = 'Симуляция';
-            } finally {
-                loadingEl.style.display = 'none';
+                console.error(error);
+                loadingEl.textContent = 'Не удалось подключиться к Gobkit API.';
             }
         }
 
-        // 3. Логика анимации запуска
-        let isLaunching = false;
-        let animationId = null;
+        loadGobkitModel();
 
-        function launchRocket() {
-            if (isLaunching) return;
-            isLaunching = true;
-            launchBtn.disabled = true;
-            launchBtn.textContent = 'Полёт...';
+        // --- 3. Логика клика (Raycaster) ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
 
-            rocketContainer.classList.add('rocket-launching');
-            hud.style.display = 'block';
+        window.addEventListener('click', (event) => {
+            if (!monsterModel || isDead) return;
 
-            let bottomPos = 60;
-            const maxBottom = window.innerHeight + 200;
-            const startTime = performance.now();
+            // Переводим координаты мыши в нормализованные (-1 до 1)
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
-            function animate(now) {
-                if (bottomPos < maxBottom) {
-                    bottomPos += 3;
-                    rocketContainer.style.bottom = bottomPos + 'px';
+            raycaster.setFromCamera(mouse, camera);
 
-                    // Обновление HUD (симуляция)
-                    const progress = (bottomPos - 60) / (maxBottom - 60);
-                    const altitude = (progress * 200).toFixed(1);
-                    const speed = Math.min(progress * 28000, 28000).toFixed(0);
-                    const elapsed = ((now - startTime) / 1000).toFixed(0);
-                    const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
-                    const secs = String(elapsed % 60).padStart(2, '0');
+            // Проверяем пересечение с моделью
+            const intersects = raycaster.intersectObject(monsterModel, true);
 
-                    hudAltitude.textContent = `${altitude} км`;
-                    hudSpeed.textContent = `${speed} км/ч`;
-                    hudTime.textContent = `T+${mins}:${secs}`;
+            if (intersects.length > 0) {
+                // Попадание!
+                isDead = true;
+                score++;
+                scoreEl.textContent = score;
 
-                    animationId = requestAnimationFrame(animate);
-                } else {
-                    cancelAnimationFrame(animationId);
-                    rocketContainer.classList.remove('rocket-launching');
-                    rocketContainer.style.bottom = '60px';
-                    hud.style.display = 'none';
-                    isLaunching = false;
-                    launchBtn.disabled = false;
-                    launchBtn.textContent = 'Ещё раз';
+                // Проигрываем анимацию смерти
+                if (window.deadClip && mixer) {
+                    // Останавливаем idle
+                    if (currentAction) currentAction.stop();
+                    
+                    const deadAction = mixer.clipAction(window.deadClip);
+                    deadAction.setLoop(THREE.LoopOnce); // Только один раз
+                    deadAction.clampWhenFinished = true; // Замереть в конце
+                    deadAction.play();
+                    
+                    // Через 1.5 секунды воскрешаем (для демо)
+                    setTimeout(() => {
+                        isDead = false;
+                        if (monsterModel && mixer) {
+                            // Возвращаем idle
+                            if (currentAction) currentAction.reset().play();
+                            // Сбрасываем позицию/поворот, если нужно
+                            monsterModel.position.set(0, 0, 0);
+                            monsterModel.rotation.set(0, 0, 0);
+                        }
+                    }, 1500);
                 }
             }
-
-            requestAnimationFrame(animate);
-        }
-
-        // 4. Инициализация
-        window.addEventListener('load', () => {
-            fetchLatestLaunch();
         });
 
-        launchBtn.addEventListener('click', launchRocket);
+        // --- 4. Цикл рендера ---
+        const clock = new THREE.Clock();
 
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            if (mixer) mixer.update(delta);
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Обработка ресайза
         window.addEventListener('resize', () => {
-            if (!isLaunching) {
-                rocketContainer.style.bottom = '60px';
-            }
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
         });
     </script>
 </body>

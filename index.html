@@ -12,8 +12,15 @@
             border-radius: 8px; pointer-events: none; z-index: 100;
         }
         #score { color: #4facfe; font-weight: bold; font-size: 1.2rem; }
-        #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; z-index: 200; text-align: center; }
-        #error { position: absolute; bottom: 20px; left: 20px; color: #ff6b6b; font-size: 0.9rem; display: none; }
+        #loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 1.4rem; z-index: 200; text-align: center; max-width: 80%;
+        }
+        #error {
+            position: absolute; bottom: 20px; left: 20px; right: 20px;
+            color: #ff6b6b; font-size: 0.9rem; display: none;
+            background: rgba(0,0,0,0.8); padding: 10px; border-radius: 6px;
+        }
     </style>
 </head>
 <body>
@@ -39,13 +46,23 @@
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { SkeletonUtils } from 'three/addons/utils/SkeletonUtils.js';
 
+        // --- 0. Утилита: fetch с таймаутом ---
+        function fetchWithTimeout(url, options = {}, timeout = 12000) {
+            return Promise.race([
+                fetch(url, options),
+                new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Таймаут запроса: ' + url)), timeout)
+                )
+            ]);
+        }
+
         // --- 1. Сцена ---
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x1a1a2e);
-        scene.fog = new THREE.Fog(0x1a1a2e, 15, 40);
+        scene.fog = new THREE.Fog(0x1a1a2e, 18, 45);
 
         const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1000);
-        camera.position.set(5, 4, 8);
+        camera.position.set(5, 4, 9);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(innerWidth, innerHeight);
@@ -64,11 +81,11 @@
         dir.shadow.mapSize.set(1024, 1024);
         scene.add(dir);
 
-        // Земля с сеткой для наглядности
-        const grid = new THREE.GridHelper(20, 20, 0x4facfe, 0x333333);
+        // Земля + сетка
+        const grid = new THREE.GridHelper(24, 24, 0x4facfe, 0x333333);
         scene.add(grid);
         const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(20, 20),
+            new THREE.PlaneGeometry(24, 24),
             new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.9 })
         );
         ground.rotation.x = -Math.PI / 2;
@@ -76,83 +93,99 @@
         ground.receiveShadow = true;
         scene.add(ground);
 
-        // --- 2. Загрузка моделей через Gobkit ---
+        // --- 2. Глобальные переменные ---
         const loader = new GLTFLoader();
         const loadingEl = document.getElementById('loading');
         const errorEl = document.getElementById('error');
         const scoreEl = document.getElementById('score');
         let score = 0;
+        const clickableObjects = [];   // интерактивные экземпляры
+        const animatedInstances = [];  // для обновления mixer'ов
 
-        // Хранилище интерактивных объектов (тех, по кому можно кликать)
-        const clickableObjects = [];
+        function showError(msg) {
+            errorEl.style.display = 'block';
+            errorEl.textContent = msg;
+            console.error(msg);
+        }
 
-        // Собираем URL моделей из манифеста
-        let modelEntries = []; // { url, kind, name, animations }
-
+        // --- 3. Загрузка манифеста ---
         async function fetchManifest() {
             try {
-                const res = await fetch('https://gobkit.com/api/free');
+                const res = await fetchWithTimeout('https://gobkit.com/api/free', {
+                    headers: { 'Cache-Control': 'no-cache' }
+                });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const manifest = await res.json();
 
-                // Согласно документации, packs[] содержит метаданные, включая kind (animal, character, nature)
-                const packs = manifest.packs || [];
+                // Проверка на устаревший кэш (документация требует наличие usage)
+                if (!manifest.usage) {
+                    console.warn('Манифест без поля usage — возможно, устаревший кэш');
+                }
+
                 const entries = [];
+                const packs = manifest.packs || [];
 
                 for (const pack of packs) {
-                    const kind = pack.kind || 'unknown';
+                    const kind = pack.kind || pack.id || 'unknown';
                     if (!pack.models) continue;
                     for (const m of pack.models) {
-                        if (m.url && m.url.endsWith('.glb')) {
-                            entries.push({
-                                url: m.url,
-                                kind: kind,
-                                name: m.id || 'unknown',
-                                rigged: m.rigged || false,
-                                animations: m.animations || []
-                            });
-                        }
+                        // Пропускаем zip и scene — это не модели
+                        if (!m.url || !m.url.endsWith('.glb')) continue;
+                        entries.push({
+                            url: m.url,
+                            kind: kind,
+                            name: m.id || 'unknown',
+                            rigged: m.rigged || false,
+                            animations: m.animations || []
+                        });
                     }
                 }
 
-                // Если packs пуст, fallback на плоский glbs
+                // Fallback на плоский массив glbs, если packs пуст
                 if (entries.length === 0 && manifest.glbs) {
                     for (const url of manifest.glbs) {
                         entries.push({ url, kind: 'unknown', name: 'model', rigged: false, animations: [] });
                     }
                 }
 
+                console.log(`Загружено ${entries.length} записей из манифеста`);
                 return entries;
             } catch (e) {
                 console.error('Манифест:', e);
-                errorEl.style.display = 'block';
-                errorEl.textContent = 'Не удалось загрузить манифест. Проверьте консоль.';
+                loadingEl.textContent = 'Ошибка загрузки манифеста: ' + e.message;
+                showError('Не удалось получить список моделей. Проверьте консоль (F12).');
                 return [];
             }
         }
 
-        // Загрузка одного GLB
+        // --- 4. Загрузка одной модели с таймаутом ---
         function loadModel(entry) {
             return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    reject(new Error('Таймаут модели: ' + entry.url));
+                }, 15000);
+
                 loader.load(
                     entry.url,
-                    (gltf) => resolve({ gltf, entry }),
+                    (gltf) => { clearTimeout(timer); resolve({ gltf, entry }); },
                     undefined,
-                    (err) => reject({ err, entry })
+                    (err) => { clearTimeout(timer); reject(err || new Error('Ошибка загрузки: ' + entry.url)); }
                 );
             });
         }
 
-        // Нормализация: ставим модель на землю, игнорируя кости скелета
+        // --- 5. Приземление модели (игнорируем кости скелета) ---
         function placeOnGround(object3d) {
-            // Сначала сбрасываем трансформации
             object3d.position.set(0, 0, 0);
             object3d.rotation.set(0, 0, 0);
+            object3d.updateMatrixWorld(true);
 
-            // Считаем bounding box только по видимым мешам (не по костям!)
+            // Считаем bounding box только по видимым мешам
             const box = new THREE.Box3();
+            let hasMesh = false;
             object3d.traverse((child) => {
                 if (child.isMesh && child.geometry) {
+                    hasMesh = true;
                     child.geometry.computeBoundingBox();
                     const meshBox = child.geometry.boundingBox.clone();
                     meshBox.applyMatrix4(child.matrixWorld);
@@ -160,41 +193,39 @@
                 }
             });
 
-            if (box.isEmpty()) {
-                // fallback
+            if (!hasMesh || box.isEmpty()) {
+                // Fallback — стандартный метод (может включать кости, но лучше чем ничего)
                 box.setFromObject(object3d);
             }
 
-            const center = box.getCenter(new THREE.Vector3());
             const size = box.getSize(new THREE.Vector3());
-
-            // Масштабируем, если модель слишком большая или маленькая
             const maxDim = Math.max(size.x, size.y, size.z);
+
+            // Нормализация размера
             let scale = 1;
-            if (maxDim > 5) scale = 3 / maxDim;
-            else if (maxDim < 0.5) scale = 1.5 / maxDim;
+            if (maxDim > 6) scale = 3 / maxDim;
+            else if (maxDim < 0.4) scale = 1.5 / maxDim;
             object3d.scale.setScalar(scale);
             object3d.updateMatrixWorld(true);
 
-            // Пересчитываем box после масштабирования
+            // Пересчёт после масштабирования
             const scaledBox = new THREE.Box3();
             object3d.traverse((child) => {
                 if (child.isMesh && child.geometry) {
                     child.geometry.computeBoundingBox();
-                    const meshBox = child.geometry.boundingBox.clone();
-                    meshBox.applyMatrix4(child.matrixWorld);
-                    scaledBox.union(meshBox);
+                    const mb = child.geometry.boundingBox.clone();
+                    mb.applyMatrix4(child.matrixWorld);
+                    scaledBox.union(mb);
                 }
             });
 
             const finalMinY = scaledBox.isEmpty() ? 0 : scaledBox.min.y;
-            // Ставим низ модели на y=0
             object3d.position.y = -finalMinY;
         }
 
-        // Создаём интерактивную копию (с клоном скелета, если нужно)
+        // --- 6. Создание интерактивного экземпляра ---
         function createInteractiveInstance(gltf, entry, position) {
-            // SkeletonUtils.clone нужен для ригованных моделей
+            // SkeletonUtils.clone для ригованных моделей
             const clone = entry.rigged ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone();
             clone.position.copy(position);
             placeOnGround(clone);
@@ -208,7 +239,6 @@
 
             scene.add(clone);
 
-            // Настраиваем анимации
             let mixer = null;
             let idleAction = null;
             let deadAction = null;
@@ -216,10 +246,9 @@
             if (gltf.animations && gltf.animations.length > 0) {
                 mixer = new THREE.AnimationMixer(clone);
 
-                // Ищем клипы по именам (регистронезависимо)
-                const findClip = (names) => {
-                    return gltf.animations.find(a => names.includes(a.name.toLowerCase()));
-                };
+                // Поиск клипов по именам (документация Gobkit: separate named clips)
+                const findClip = (names) =>
+                    gltf.animations.find(a => names.includes(a.name.toLowerCase()));
 
                 const idleClip = findClip(['idle', 'walk', 'run']);
                 const deadClip = findClip(['dead', 'death']);
@@ -235,51 +264,35 @@
                 }
             }
 
-            const obj = {
-                root: clone,
-                mixer,
-                idleAction,
-                deadAction,
-                isDead: false,
-                entry
-            };
-
-            // Добавляем в список кликабельных
+            const obj = { root: clone, mixer, idleAction, deadAction, isDead: false, entry };
             clickableObjects.push(obj);
-
-            // Возвращаем для управления в цикле
+            if (mixer) animatedInstances.push(obj);
             return obj;
         }
 
-        // --- 3. Инициализация ---
-        const animatedInstances = [];
-
+        // --- 7. Инициализация ---
         async function init() {
             loadingEl.textContent = 'Загрузка манифеста...';
             const entries = await fetchManifest();
 
             if (entries.length === 0) {
-                loadingEl.textContent = 'Манифест пуст или ошибка.';
+                loadingEl.textContent = 'Манифест пуст или ошибка загрузки.';
                 return;
             }
 
-            // Выбираем модели для загрузки:
-            // 1) одно животное (animated)
-            // 2) один персонаж (character)
-            // 3) несколько nature (статические)
+            // Выбираем модели: животное, персонаж, 3 объекта природы
             const animals = entries.filter(e => e.kind === 'animal' && e.rigged);
             const characters = entries.filter(e => e.kind === 'character');
-            const natures = entries.filter(e => e.kind === 'nature');
+            const natures = entries.filter(e => e.kind === 'nature' || e.kind === 'props');
 
             const toLoad = [];
             if (animals.length > 0) toLoad.push({ entry: animals[0], pos: new THREE.Vector3(-2, 0, -1) });
             if (characters.length > 0) toLoad.push({ entry: characters[0], pos: new THREE.Vector3(2, 0, 0) });
-            // 3 объекта природы
             natures.slice(0, 3).forEach((e, i) => {
                 toLoad.push({ entry: e, pos: new THREE.Vector3(-3 + i * 3, 0, -3) });
             });
 
-            // Если не нашли нужных категорий, берём хоть что-то
+            // Fallback: если категорий нет — берём первые 5 моделей
             if (toLoad.length === 0) {
                 entries.slice(0, 5).forEach((e, i) => {
                     toLoad.push({ entry: e, pos: new THREE.Vector3(-4 + i * 2, 0, 0) });
@@ -293,77 +306,82 @@
                 try {
                     const { gltf, entry } = await loadModel(item.entry);
 
-                    if (entry.kind === 'nature' || !entry.rigged) {
-                        // Статический объект — просто ставим
+                    if (entry.kind === 'nature' || entry.kind === 'props' || !entry.rigged) {
+                        // Статический объект
                         const clone = gltf.scene.clone();
                         clone.position.copy(item.pos);
                         placeOnGround(clone);
-                        clone.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+                        clone.traverse(n => {
+                            if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+                        });
                         scene.add(clone);
                     } else {
-                        // Анимированный — создаём интерактивный экземпляр
-                        const instance = createInteractiveInstance(gltf, entry, item.pos);
-                        animatedInstances.push(instance);
+                        // Анимированный интерактивный
+                        createInteractiveInstance(gltf, entry, item.pos);
                     }
 
                     loaded++;
                     loadingEl.textContent = `Загружено ${loaded} / ${toLoad.length}...`;
                 } catch (e) {
-                    console.error('Ошибка загрузки модели:', item.entry.url, e);
+                    console.error('Ошибка модели:', item.entry.url, e);
+                    showError(`Не удалось загрузить: ${item.entry.name || item.entry.url}`);
                 }
             }
 
             loadingEl.style.display = 'none';
         }
 
+        // Глобальный таймаут на случай зависания
+        setTimeout(() => {
+            if (loadingEl.style.display !== 'none') {
+                loadingEl.textContent = 'Загрузка занимает слишком много времени. Проверьте консоль (F12).';
+                showError('Возможно, проблема с сетью или доступом к gobkit.com.');
+            }
+        }, 25000);
+
         init();
 
-        // --- 4. Клик по объектам ---
+        // --- 8. Клик по объектам ---
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
         window.addEventListener('click', (event) => {
-            // Игнорируем клики по UI (если бы были кнопки)
             mouse.x = (event.clientX / innerWidth) * 2 - 1;
             mouse.y = -(event.clientY / innerHeight) * 2 + 1;
             raycaster.setFromCamera(mouse, camera);
 
-            // Проверяем все кликабельные корни
             for (const obj of clickableObjects) {
                 if (obj.isDead) continue;
 
                 const intersects = raycaster.intersectObject(obj.root, true);
                 if (intersects.length > 0) {
-                    // Попадание!
                     obj.isDead = true;
                     score++;
                     scoreEl.textContent = score;
 
-                    // Проигрываем смерть
                     if (obj.deadAction && obj.mixer) {
                         if (obj.idleAction) obj.idleAction.stop();
                         obj.deadAction.reset().play();
                     } else {
-                        // Нет анимации смерти — просто скрываем через время
                         setTimeout(() => { obj.root.visible = false; }, 300);
                     }
 
-                    // Через 2 секунды «воскрешаем» для демо
+                    // «Воскрешение» через 2 секунды для демо
                     setTimeout(() => {
                         obj.isDead = false;
                         obj.root.visible = true;
                         if (obj.idleAction && obj.mixer) {
-                            obj.deadAction.stop();
+                            if (obj.deadAction) obj.deadAction.stop();
                             obj.idleAction.reset().play();
                         }
                     }, 2000);
 
-                    break; // один клик — одно попадание
+                    break;
                 }
             }
         });
 
-        // --- 5. Цикл рендера ---
+        // --- 9. Цикл рендера ---
         const clock = new THREE.Clock();
 
         function animate() {

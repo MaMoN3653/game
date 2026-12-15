@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Кулинарный Портал</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             font-family: Arial, sans-serif;
@@ -17,15 +15,11 @@
             justify-content: center;
             min-height: 100vh;
         }
-
-        /* Общий контейнер */
         .site-wrapper {
             display: flex;
             max-width: 1600px;
             width: 100%;
         }
-
-        /* Боковые рекламные колонки */
         .ad-column {
             width: 240px;
             flex-shrink: 0;
@@ -41,15 +35,9 @@
             border-left: 1px solid #ccc;
             border-right: 1px solid #ccc;
         }
+        .ad-column::-webkit-scrollbar { width: 5px; }
+        .ad-column::-webkit-scrollbar-thumb { background: #999; }
 
-        .ad-column::-webkit-scrollbar {
-            width: 5px;
-        }
-        .ad-column::-webkit-scrollbar-thumb {
-            background: #999;
-        }
-
-        /* Стиль самой рекламной картинки */
         .ad-banner {
             width: 100%;
             border-radius: 8px;
@@ -58,20 +46,19 @@
             cursor: pointer;
             display: block;
             border: 2px solid transparent;
+            object-fit: contain;
         }
         .ad-banner:hover {
             transform: scale(1.03);
             border-color: #ff6600;
         }
 
-        /* Центральный контент */
         .content {
             flex: 1;
             padding: 30px 40px;
             background: #fff;
             min-height: 100vh;
         }
-
         header {
             background: #d35400;
             color: white;
@@ -80,25 +67,12 @@
             margin-bottom: 25px;
             text-align: center;
         }
-        header h1 {
-            margin: 0;
-            font-size: 28px;
-        }
-        header p {
-            margin: 8px 0 0;
-            opacity: 0.9;
-        }
+        header h1 { margin: 0; font-size: 28px; }
+        header p { margin: 8px 0 0; opacity: 0.9; }
 
-        .article {
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        .article h2 {
-            color: #c0392b;
-        }
-        .article p {
-            font-size: 17px;
-        }
+        .article { margin-bottom: 30px; line-height: 1.6; }
+        .article h2 { color: #c0392b; }
+        .article p { font-size: 17px; }
 
         .card-grid {
             display: grid;
@@ -111,31 +85,20 @@
             border: 1px solid #ddd;
             padding: 15px;
             border-radius: 10px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
         }
-        .card h3 {
-            margin-top: 0;
-            color: #2980b9;
-        }
+        .card h3 { margin-top: 0; color: #2980b9; }
 
-        /* Для мобильных устройств скрываем боковые колонки */
         @media (max-width: 900px) {
-            .ad-column {
-                display: none;
-            }
-            .content {
-                padding: 20px;
-            }
+            .ad-column { display: none; }
+            .content { padding: 20px; }
         }
     </style>
 </head>
 <body>
 
 <div class="site-wrapper">
-    <!-- Левая рекламная колонка -->
     <aside class="ad-column" id="left-ads"></aside>
 
-    <!-- Центральный контент -->
     <main class="content">
         <header>
             <h1>🍲 Добро пожаловать на Кулинарный Портал!</h1>
@@ -145,58 +108,41 @@
         <div class="article">
             <h2>Всё, что нужно знать о «странной» кухне</h2>
             <p>Здесь мы собираем самые неожиданные блюда со всего света. Иногда кажется, что рецепты придуманы для того, чтобы удивить соседей, свекровь или самого Питера Стила. Но мы-то знаем: главное — это неожиданные сочетания и щепотка юмора.</p>
-            <p>Наш сайт — это раздолье для экспериментаторов. Прокручивайте вниз, читайте, вдохновляйтесь. А по бокам вас всегда будут сопровождать яркие рекламные картинки, которые мы загружаем случайным образом.</p>
+            <p>Наш сайт — это раздолье для экспериментаторов. Прокручивайте вниз, читайте, вдохновляйтесь. А по бокам вас всегда будут сопровождать яркие рекламные картинки.</p>
         </div>
 
         <div class="card-grid">
-            <div class="card">
-                <h3>Быстрый перекус</h3>
-                <p>Что приготовить за 5 минут, если внезапно пришла свекровь? Вариантов много, но мы рекомендуем импровизировать.</p>
-            </div>
-            <div class="card">
-                <h3>Секретные ингредиенты</h3>
-                <p>Иногда достаточно добавить чеснок, чтобы блюдо стало легендарным. А иногда — нет.</p>
-            </div>
-            <div class="card">
-                <h3>Рецепты со звёзд</h3>
-                <p>Кто знает, что едят знаменитости? Мы предполагаем всё, что угодно.</p>
-            </div>
-            <div class="card">
-                <h3>Заготовки на зиму</h3>
-                <p>Соленья, варенья и закрутки, которые переживут даже смену поколений.</p>
-            </div>
-            <div class="card">
-                <h3>Национальная кухня</h3>
-                <p>Беларусь, Украина, Италия... У каждой страны свой путь к сердцу через желудок.</p>
-            </div>
-            <div class="card">
-                <h3>Опасные блюда</h3>
-                <p>Некоторые рецепты опасны не только для фигуры, но и для душевного спокойствия соседей.</p>
-            </div>
+            <div class="card"><h3>Быстрый перекус</h3><p>Что приготовить за 5 минут, если внезапно пришла свекровь?</p></div>
+            <div class="card"><h3>Секретные ингредиенты</h3><p>Иногда достаточно добавить чеснок, чтобы блюдо стало легендарным.</p></div>
+            <div class="card"><h3>Рецепты со звёзд</h3><p>Кто знает, что едят знаменитости? Мы предполагаем всё, что угодно.</p></div>
+            <div class="card"><h3>Заготовки на зиму</h3><p>Соленья, варенья и закрутки, которые переживут смену поколений.</p></div>
+            <div class="card"><h3>Национальная кухня</h3><p>Беларусь, Украина, Италия... У каждой страны свой путь к сердцу.</p></div>
+            <div class="card"><h3>Опасные блюда</h3><p>Некоторые рецепты опасны не только для фигуры, но и для соседей.</p></div>
         </div>
 
         <div class="article" style="margin-top:30px;">
             <h2>Почему реклама по бокам?</h2>
-            <p>Потому что мы настоящий сайт! Реклама должна мешать читать, быть яркой и неожиданной. Здесь именно так. Картинки подгружаются случайным образом из папки `ads`. Если хочешь добавить новые — просто положи файл в папку, и при следующем обновлении он появится в одной из колонок.</p>
+            <p>Потому что мы настоящий сайт! Реклама должна мешать читать, быть яркой и неожиданной. Здесь именно так. Картинки подгружаются случайным образом из папки `ads`. Названия файлов не важны — скрипт сам найдёт все картинки.</p>
         </div>
     </main>
 
-    <!-- Правая рекламная колонка -->
     <aside class="ad-column" id="right-ads"></aside>
 </div>
 
 <script>
-    // Список всех возможных файлов рекламы.
-    // Просто перечисли имена файлов, которые лежат в папке (или в корне рядом с html).
-    // Пользователь может переименовать как угодно, главное чтобы тут были имена.
-    const adFiles = [
-        '1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg',
-        '6.jpg', '7.jpg', '8.jpg', '9.jpg', '10.jpg',
-        // Добавляйте свои:
-        // 'ad1.png', 'banner.jpg', 'meme.gif'
-    ];
+    // НАСТРОЙКИ GitHub (если сайт на GitHub Pages):
+    // username — твой ник, repo — название репозитория, folder — папка с картинками.
+    // Если папка называется по-другому — поправь.
+    const GITHUB_USER = 'ВАШ_НИК';
+    const GITHUB_REPO = 'ВАШ_РЕПОЗИТОРИЙ';
+    const ADS_FOLDER = 'ads';
 
-    // Перемешивание массива (Fisher-Yates)
+    const leftColumn = document.getElementById('left-ads');
+    const rightColumn = document.getElementById('right-ads');
+
+    // Расширения, которые считаем картинками
+    const imageExtensions = ['.webp', '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg'];
+
     function shuffle(array) {
         const arr = array.slice();
         for (let i = arr.length - 1; i > 0; i--) {
@@ -206,42 +152,66 @@
         return arr;
     }
 
-    const shuffled = shuffle(adFiles);
-    const leftColumn = document.getElementById('left-ads');
-    const rightColumn = document.getElementById('right-ads');
+    function isImage(fileName) {
+        return imageExtensions.some(ext => fileName.toLowerCase().endsWith(ext));
+    }
 
-    // Раздаем картинки по колонкам:
-    // Чётные — влево, нечётные — вправо (или случайно)
-    shuffled.forEach((file, index) => {
-        const img = document.createElement('img');
-        img.src = file;
-        img.alt = 'Реклама';
-        img.className = 'ad-banner';
-        // Если файл не найден — не ломаем вид, просто скрываем
-        img.onerror = () => { img.style.display = 'none'; };
+    function loadAds() {
+        // Сначала пробуем получить список файлов через GitHub API
+        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${ADS_FOLDER}`;
 
-        // Первая половина в левую, вторая в правую
-        if (index % 2 === 0) {
-            leftColumn.appendChild(img);
-        } else {
-            rightColumn.appendChild(img);
-        }
-    });
+        fetch(apiUrl)
+            .then(response => {
+                if (!response.ok) throw new Error('GitHub API error');
+                return response.json();
+            })
+            .then(files => {
+                const imageFiles = files.filter(f => f.type === 'file' && isImage(f.name));
 
-    // Дублируем рекламу, чтобы колонки были заполнены (как на реальных сайтах)
-    // Можно закомментировать, если не нужно.
-    const leftImages = leftColumn.querySelectorAll('img');
-    leftImages.forEach(img => {
-        const clone = img.cloneNode(true);
-        clone.onerror = () => { clone.style.display = 'none'; };
-        leftColumn.appendChild(clone);
-    });
-    const rightImages = rightColumn.querySelectorAll('img');
-    rightImages.forEach(img => {
-        const clone = img.cloneNode(true);
-        clone.onerror = () => { clone.style.display = 'none'; };
-        rightColumn.appendChild(clone);
-    });
+                if (imageFiles.length === 0) {
+                    console.warn('В папке ' + ADS_FOLDER + ' нет картинок');
+                    return;
+                }
+
+                const shuffled = shuffle(imageFiles);
+
+                shuffled.forEach((file, index) => {
+                    const img = document.createElement('img');
+                    // download_url даёт прямую ссылку на файл
+                    img.src = file.download_url;
+                    img.alt = 'Реклама';
+                    img.className = 'ad-banner';
+                    img.onerror = () => { img.style.display = 'none'; };
+
+                    if (index % 2 === 0) leftColumn.appendChild(img);
+                    else rightColumn.appendChild(img);
+                });
+
+                // Дублируем, чтобы колонки были заполнены (как на реальных сайтах)
+                // Если не нужно — убери блок ниже
+                const leftImgs = leftColumn.querySelectorAll('img');
+                leftImgs.forEach(img => {
+                    const clone = img.cloneNode(true);
+                    clone.onerror = () => { clone.style.display = 'none'; };
+                    leftColumn.appendChild(clone);
+                });
+                const rightImgs = rightColumn.querySelectorAll('img');
+                rightImgs.forEach(img => {
+                    const clone = img.cloneNode(true);
+                    clone.onerror = () => { clone.style.display = 'none'; };
+                    rightColumn.appendChild(clone);
+                });
+            })
+            .catch(err => {
+                console.error('Не удалось загрузить рекламу с GitHub:', err);
+                // Если API не сработал (например, локальный запуск) — можно просто показать заглушки
+                leftColumn.innerHTML = '<p style="text-align:center;color:#666;">Реклама недоступна</p>';
+                rightColumn.innerHTML = '<p style="text-align:center;color:#666;">Реклама недоступна</p>';
+            });
+    }
+
+    // Запускаем
+    loadAds();
 </script>
 
 </body>

@@ -3,406 +3,246 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gobkit 3D Demo — окружение и животные</title>
+    <title>Кулинарный Портал</title>
     <style>
-        body { margin: 0; overflow: hidden; background-color: #111; color: white; font-family: sans-serif; }
-        #info {
-            position: absolute; top: 20px; left: 20px;
-            background: rgba(0,0,0,0.7); padding: 10px 20px;
-            border-radius: 8px; pointer-events: none; z-index: 100;
+        * {
+            box-sizing: border-box;
         }
-        #score { color: #4facfe; font-weight: bold; font-size: 1.2rem; }
-        #loading {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            font-size: 1.4rem; z-index: 200; text-align: center; max-width: 80%;
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            color: #222;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
         }
-        #error {
-            position: absolute; bottom: 20px; left: 20px; right: 20px;
-            color: #ff6b6b; font-size: 0.9rem; display: none;
-            background: rgba(0,0,0,0.8); padding: 10px; border-radius: 6px;
+
+        /* Общий контейнер */
+        .site-wrapper {
+            display: flex;
+            max-width: 1600px;
+            width: 100%;
+        }
+
+        /* Боковые рекламные колонки */
+        .ad-column {
+            width: 240px;
+            flex-shrink: 0;
+            padding: 20px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            background: #e1e4e8;
+            border-left: 1px solid #ccc;
+            border-right: 1px solid #ccc;
+        }
+
+        .ad-column::-webkit-scrollbar {
+            width: 5px;
+        }
+        .ad-column::-webkit-scrollbar-thumb {
+            background: #999;
+        }
+
+        /* Стиль самой рекламной картинки */
+        .ad-banner {
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+            cursor: pointer;
+            display: block;
+            border: 2px solid transparent;
+        }
+        .ad-banner:hover {
+            transform: scale(1.03);
+            border-color: #ff6600;
+        }
+
+        /* Центральный контент */
+        .content {
+            flex: 1;
+            padding: 30px 40px;
+            background: #fff;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #d35400;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+        header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+        }
+
+        .article {
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .article h2 {
+            color: #c0392b;
+        }
+        .article p {
+            font-size: 17px;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .card {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #2980b9;
+        }
+
+        /* Для мобильных устройств скрываем боковые колонки */
+        @media (max-width: 900px) {
+            .ad-column {
+                display: none;
+            }
+            .content {
+                padding: 20px;
+            }
         }
     </style>
 </head>
 <body>
-    <div id="info">
-        <div>Счёт: <span id="score">0</span></div>
-        <div style="font-size: 0.8rem; color: #aaa;">Кликните по существу — оно умрёт. Вращайте камеру мышью.</div>
-    </div>
-    <div id="loading">Загрузка моделей с Gobkit API...</div>
-    <div id="error"></div>
 
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-            }
+<div class="site-wrapper">
+    <!-- Левая рекламная колонка -->
+    <aside class="ad-column" id="left-ads"></aside>
+
+    <!-- Центральный контент -->
+    <main class="content">
+        <header>
+            <h1>🍲 Добро пожаловать на Кулинарный Портал!</h1>
+            <p>Рецепты, которые перевернут ваш мир (и желудок)</p>
+        </header>
+
+        <div class="article">
+            <h2>Всё, что нужно знать о «странной» кухне</h2>
+            <p>Здесь мы собираем самые неожиданные блюда со всего света. Иногда кажется, что рецепты придуманы для того, чтобы удивить соседей, свекровь или самого Питера Стила. Но мы-то знаем: главное — это неожиданные сочетания и щепотка юмора.</p>
+            <p>Наш сайт — это раздолье для экспериментаторов. Прокручивайте вниз, читайте, вдохновляйтесь. А по бокам вас всегда будут сопровождать яркие рекламные картинки, которые мы загружаем случайным образом.</p>
+        </div>
+
+        <div class="card-grid">
+            <div class="card">
+                <h3>Быстрый перекус</h3>
+                <p>Что приготовить за 5 минут, если внезапно пришла свекровь? Вариантов много, но мы рекомендуем импровизировать.</p>
+            </div>
+            <div class="card">
+                <h3>Секретные ингредиенты</h3>
+                <p>Иногда достаточно добавить чеснок, чтобы блюдо стало легендарным. А иногда — нет.</p>
+            </div>
+            <div class="card">
+                <h3>Рецепты со звёзд</h3>
+                <p>Кто знает, что едят знаменитости? Мы предполагаем всё, что угодно.</p>
+            </div>
+            <div class="card">
+                <h3>Заготовки на зиму</h3>
+                <p>Соленья, варенья и закрутки, которые переживут даже смену поколений.</p>
+            </div>
+            <div class="card">
+                <h3>Национальная кухня</h3>
+                <p>Беларусь, Украина, Италия... У каждой страны свой путь к сердцу через желудок.</p>
+            </div>
+            <div class="card">
+                <h3>Опасные блюда</h3>
+                <p>Некоторые рецепты опасны не только для фигуры, но и для душевного спокойствия соседей.</p>
+            </div>
+        </div>
+
+        <div class="article" style="margin-top:30px;">
+            <h2>Почему реклама по бокам?</h2>
+            <p>Потому что мы настоящий сайт! Реклама должна мешать читать, быть яркой и неожиданной. Здесь именно так. Картинки подгружаются случайным образом из папки `ads`. Если хочешь добавить новые — просто положи файл в папку, и при следующем обновлении он появится в одной из колонок.</p>
+        </div>
+    </main>
+
+    <!-- Правая рекламная колонка -->
+    <aside class="ad-column" id="right-ads"></aside>
+</div>
+
+<script>
+    // Список всех возможных файлов рекламы.
+    // Просто перечисли имена файлов, которые лежат в папке (или в корне рядом с html).
+    // Пользователь может переименовать как угодно, главное чтобы тут были имена.
+    const adFiles = [
+        '1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg',
+        '6.jpg', '7.jpg', '8.jpg', '9.jpg', '10.jpg',
+        // Добавляйте свои:
+        // 'ad1.png', 'banner.jpg', 'meme.gif'
+    ];
+
+    // Перемешивание массива (Fisher-Yates)
+    function shuffle(array) {
+        const arr = array.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-    </script>
+        return arr;
+    }
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-        import { SkeletonUtils } from 'three/addons/utils/SkeletonUtils.js';
+    const shuffled = shuffle(adFiles);
+    const leftColumn = document.getElementById('left-ads');
+    const rightColumn = document.getElementById('right-ads');
 
-        // --- 0. Утилита: fetch с таймаутом ---
-        function fetchWithTimeout(url, options = {}, timeout = 12000) {
-            return Promise.race([
-                fetch(url, options),
-                new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('Таймаут запроса: ' + url)), timeout)
-                )
-            ]);
+    // Раздаем картинки по колонкам:
+    // Чётные — влево, нечётные — вправо (или случайно)
+    shuffled.forEach((file, index) => {
+        const img = document.createElement('img');
+        img.src = file;
+        img.alt = 'Реклама';
+        img.className = 'ad-banner';
+        // Если файл не найден — не ломаем вид, просто скрываем
+        img.onerror = () => { img.style.display = 'none'; };
+
+        // Первая половина в левую, вторая в правую
+        if (index % 2 === 0) {
+            leftColumn.appendChild(img);
+        } else {
+            rightColumn.appendChild(img);
         }
+    });
 
-        // --- 1. Сцена ---
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x1a1a2e);
-        scene.fog = new THREE.Fog(0x1a1a2e, 18, 45);
+    // Дублируем рекламу, чтобы колонки были заполнены (как на реальных сайтах)
+    // Можно закомментировать, если не нужно.
+    const leftImages = leftColumn.querySelectorAll('img');
+    leftImages.forEach(img => {
+        const clone = img.cloneNode(true);
+        clone.onerror = () => { clone.style.display = 'none'; };
+        leftColumn.appendChild(clone);
+    });
+    const rightImages = rightColumn.querySelectorAll('img');
+    rightImages.forEach(img => {
+        const clone = img.cloneNode(true);
+        clone.onerror = () => { clone.style.display = 'none'; };
+        rightColumn.appendChild(clone);
+    });
+</script>
 
-        const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1000);
-        camera.position.set(5, 4, 9);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(innerWidth, innerHeight);
-        renderer.shadowMap.enabled = true;
-        document.body.appendChild(renderer.domElement);
-
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.target.set(0, 1, 0);
-        controls.enableDamping = true;
-
-        // Свет
-        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-        const dir = new THREE.DirectionalLight(0xffffff, 1.2);
-        dir.position.set(5, 10, 5);
-        dir.castShadow = true;
-        dir.shadow.mapSize.set(1024, 1024);
-        scene.add(dir);
-
-        // Земля + сетка
-        const grid = new THREE.GridHelper(24, 24, 0x4facfe, 0x333333);
-        scene.add(grid);
-        const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(24, 24),
-            new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.9 })
-        );
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.y = -0.01;
-        ground.receiveShadow = true;
-        scene.add(ground);
-
-        // --- 2. Глобальные переменные ---
-        const loader = new GLTFLoader();
-        const loadingEl = document.getElementById('loading');
-        const errorEl = document.getElementById('error');
-        const scoreEl = document.getElementById('score');
-        let score = 0;
-        const clickableObjects = [];   // интерактивные экземпляры
-        const animatedInstances = [];  // для обновления mixer'ов
-
-        function showError(msg) {
-            errorEl.style.display = 'block';
-            errorEl.textContent = msg;
-            console.error(msg);
-        }
-
-        // --- 3. Загрузка манифеста ---
-        async function fetchManifest() {
-            try {
-                const res = await fetchWithTimeout('https://gobkit.com/api/free', {
-                    headers: { 'Cache-Control': 'no-cache' }
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const manifest = await res.json();
-
-                // Проверка на устаревший кэш (документация требует наличие usage)
-                if (!manifest.usage) {
-                    console.warn('Манифест без поля usage — возможно, устаревший кэш');
-                }
-
-                const entries = [];
-                const packs = manifest.packs || [];
-
-                for (const pack of packs) {
-                    const kind = pack.kind || pack.id || 'unknown';
-                    if (!pack.models) continue;
-                    for (const m of pack.models) {
-                        // Пропускаем zip и scene — это не модели
-                        if (!m.url || !m.url.endsWith('.glb')) continue;
-                        entries.push({
-                            url: m.url,
-                            kind: kind,
-                            name: m.id || 'unknown',
-                            rigged: m.rigged || false,
-                            animations: m.animations || []
-                        });
-                    }
-                }
-
-                // Fallback на плоский массив glbs, если packs пуст
-                if (entries.length === 0 && manifest.glbs) {
-                    for (const url of manifest.glbs) {
-                        entries.push({ url, kind: 'unknown', name: 'model', rigged: false, animations: [] });
-                    }
-                }
-
-                console.log(`Загружено ${entries.length} записей из манифеста`);
-                return entries;
-            } catch (e) {
-                console.error('Манифест:', e);
-                loadingEl.textContent = 'Ошибка загрузки манифеста: ' + e.message;
-                showError('Не удалось получить список моделей. Проверьте консоль (F12).');
-                return [];
-            }
-        }
-
-        // --- 4. Загрузка одной модели с таймаутом ---
-        function loadModel(entry) {
-            return new Promise((resolve, reject) => {
-                const timer = setTimeout(() => {
-                    reject(new Error('Таймаут модели: ' + entry.url));
-                }, 15000);
-
-                loader.load(
-                    entry.url,
-                    (gltf) => { clearTimeout(timer); resolve({ gltf, entry }); },
-                    undefined,
-                    (err) => { clearTimeout(timer); reject(err || new Error('Ошибка загрузки: ' + entry.url)); }
-                );
-            });
-        }
-
-        // --- 5. Приземление модели (игнорируем кости скелета) ---
-        function placeOnGround(object3d) {
-            object3d.position.set(0, 0, 0);
-            object3d.rotation.set(0, 0, 0);
-            object3d.updateMatrixWorld(true);
-
-            // Считаем bounding box только по видимым мешам
-            const box = new THREE.Box3();
-            let hasMesh = false;
-            object3d.traverse((child) => {
-                if (child.isMesh && child.geometry) {
-                    hasMesh = true;
-                    child.geometry.computeBoundingBox();
-                    const meshBox = child.geometry.boundingBox.clone();
-                    meshBox.applyMatrix4(child.matrixWorld);
-                    box.union(meshBox);
-                }
-            });
-
-            if (!hasMesh || box.isEmpty()) {
-                // Fallback — стандартный метод (может включать кости, но лучше чем ничего)
-                box.setFromObject(object3d);
-            }
-
-            const size = box.getSize(new THREE.Vector3());
-            const maxDim = Math.max(size.x, size.y, size.z);
-
-            // Нормализация размера
-            let scale = 1;
-            if (maxDim > 6) scale = 3 / maxDim;
-            else if (maxDim < 0.4) scale = 1.5 / maxDim;
-            object3d.scale.setScalar(scale);
-            object3d.updateMatrixWorld(true);
-
-            // Пересчёт после масштабирования
-            const scaledBox = new THREE.Box3();
-            object3d.traverse((child) => {
-                if (child.isMesh && child.geometry) {
-                    child.geometry.computeBoundingBox();
-                    const mb = child.geometry.boundingBox.clone();
-                    mb.applyMatrix4(child.matrixWorld);
-                    scaledBox.union(mb);
-                }
-            });
-
-            const finalMinY = scaledBox.isEmpty() ? 0 : scaledBox.min.y;
-            object3d.position.y = -finalMinY;
-        }
-
-        // --- 6. Создание интерактивного экземпляра ---
-        function createInteractiveInstance(gltf, entry, position) {
-            // SkeletonUtils.clone для ригованных моделей
-            const clone = entry.rigged ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone();
-            clone.position.copy(position);
-            placeOnGround(clone);
-
-            clone.traverse((node) => {
-                if (node.isMesh) {
-                    node.castShadow = true;
-                    node.receiveShadow = true;
-                }
-            });
-
-            scene.add(clone);
-
-            let mixer = null;
-            let idleAction = null;
-            let deadAction = null;
-
-            if (gltf.animations && gltf.animations.length > 0) {
-                mixer = new THREE.AnimationMixer(clone);
-
-                // Поиск клипов по именам (документация Gobkit: separate named clips)
-                const findClip = (names) =>
-                    gltf.animations.find(a => names.includes(a.name.toLowerCase()));
-
-                const idleClip = findClip(['idle', 'walk', 'run']);
-                const deadClip = findClip(['dead', 'death']);
-
-                if (idleClip) {
-                    idleAction = mixer.clipAction(idleClip);
-                    idleAction.play();
-                }
-                if (deadClip) {
-                    deadAction = mixer.clipAction(deadClip);
-                    deadAction.setLoop(THREE.LoopOnce);
-                    deadAction.clampWhenFinished = true;
-                }
-            }
-
-            const obj = { root: clone, mixer, idleAction, deadAction, isDead: false, entry };
-            clickableObjects.push(obj);
-            if (mixer) animatedInstances.push(obj);
-            return obj;
-        }
-
-        // --- 7. Инициализация ---
-        async function init() {
-            loadingEl.textContent = 'Загрузка манифеста...';
-            const entries = await fetchManifest();
-
-            if (entries.length === 0) {
-                loadingEl.textContent = 'Манифест пуст или ошибка загрузки.';
-                return;
-            }
-
-            // Выбираем модели: животное, персонаж, 3 объекта природы
-            const animals = entries.filter(e => e.kind === 'animal' && e.rigged);
-            const characters = entries.filter(e => e.kind === 'character');
-            const natures = entries.filter(e => e.kind === 'nature' || e.kind === 'props');
-
-            const toLoad = [];
-            if (animals.length > 0) toLoad.push({ entry: animals[0], pos: new THREE.Vector3(-2, 0, -1) });
-            if (characters.length > 0) toLoad.push({ entry: characters[0], pos: new THREE.Vector3(2, 0, 0) });
-            natures.slice(0, 3).forEach((e, i) => {
-                toLoad.push({ entry: e, pos: new THREE.Vector3(-3 + i * 3, 0, -3) });
-            });
-
-            // Fallback: если категорий нет — берём первые 5 моделей
-            if (toLoad.length === 0) {
-                entries.slice(0, 5).forEach((e, i) => {
-                    toLoad.push({ entry: e, pos: new THREE.Vector3(-4 + i * 2, 0, 0) });
-                });
-            }
-
-            loadingEl.textContent = `Загрузка ${toLoad.length} моделей...`;
-
-            let loaded = 0;
-            for (const item of toLoad) {
-                try {
-                    const { gltf, entry } = await loadModel(item.entry);
-
-                    if (entry.kind === 'nature' || entry.kind === 'props' || !entry.rigged) {
-                        // Статический объект
-                        const clone = gltf.scene.clone();
-                        clone.position.copy(item.pos);
-                        placeOnGround(clone);
-                        clone.traverse(n => {
-                            if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
-                        });
-                        scene.add(clone);
-                    } else {
-                        // Анимированный интерактивный
-                        createInteractiveInstance(gltf, entry, item.pos);
-                    }
-
-                    loaded++;
-                    loadingEl.textContent = `Загружено ${loaded} / ${toLoad.length}...`;
-                } catch (e) {
-                    console.error('Ошибка модели:', item.entry.url, e);
-                    showError(`Не удалось загрузить: ${item.entry.name || item.entry.url}`);
-                }
-            }
-
-            loadingEl.style.display = 'none';
-        }
-
-        // Глобальный таймаут на случай зависания
-        setTimeout(() => {
-            if (loadingEl.style.display !== 'none') {
-                loadingEl.textContent = 'Загрузка занимает слишком много времени. Проверьте консоль (F12).';
-                showError('Возможно, проблема с сетью или доступом к gobkit.com.');
-            }
-        }, 25000);
-
-        init();
-
-        // --- 8. Клик по объектам ---
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2();
-
-        window.addEventListener('click', (event) => {
-            mouse.x = (event.clientX / innerWidth) * 2 - 1;
-            mouse.y = -(event.clientY / innerHeight) * 2 + 1;
-            raycaster.setFromCamera(mouse, camera);
-
-            for (const obj of clickableObjects) {
-                if (obj.isDead) continue;
-
-                const intersects = raycaster.intersectObject(obj.root, true);
-                if (intersects.length > 0) {
-                    obj.isDead = true;
-                    score++;
-                    scoreEl.textContent = score;
-
-                    if (obj.deadAction && obj.mixer) {
-                        if (obj.idleAction) obj.idleAction.stop();
-                        obj.deadAction.reset().play();
-                    } else {
-                        setTimeout(() => { obj.root.visible = false; }, 300);
-                    }
-
-                    // «Воскрешение» через 2 секунды для демо
-                    setTimeout(() => {
-                        obj.isDead = false;
-                        obj.root.visible = true;
-                        if (obj.idleAction && obj.mixer) {
-                            if (obj.deadAction) obj.deadAction.stop();
-                            obj.idleAction.reset().play();
-                        }
-                    }, 2000);
-
-                    break;
-                }
-            }
-        });
-
-        // --- 9. Цикл рендера ---
-        const clock = new THREE.Clock();
-
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = clock.getDelta();
-
-            for (const obj of animatedInstances) {
-                if (obj.mixer) obj.mixer.update(delta);
-            }
-
-            controls.update();
-            renderer.render(scene, camera);
-        }
-
-        animate();
-
-        window.addEventListener('resize', () => {
-            camera.aspect = innerWidth / innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(innerWidth, innerHeight);
-        });
-    </script>
 </body>
 </html>

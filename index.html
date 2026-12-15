@@ -6,104 +6,136 @@
 <title>Кулинарный Портал</title>
 <style>
   * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
+    padding: 0;
     font-family: Arial, sans-serif;
     background: #f0f2f5;
     color: #222;
+  }
+  body {
     display: flex;
     justify-content: center;
     min-height: 100vh;
+    overflow-x: hidden;
   }
   .site-wrapper {
     display: flex;
     max-width: 1600px;
     width: 100%;
   }
+
+  /* Боковые колонки */
   .ad-column {
-    width: 130px;
+    width: 90px;              /* узко на телефоне */
     flex-shrink: 0;
-    padding: 10px 5px;
+    padding: 8px 4px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     position: sticky;
     top: 0;
     height: 100vh;
     overflow-y: auto;
+    overflow-x: hidden;
     background: #e1e4e8;
     border-left: 1px solid #ccc;
     border-right: 1px solid #ccc;
   }
   @media (min-width: 900px) {
-    .ad-column { width: 240px; padding: 20px 10px; gap: 25px; }
+    .ad-column {
+      width: 240px;
+      padding: 20px 10px;
+      gap: 20px;
+    }
   }
-  .ad-column::-webkit-scrollbar { width: 5px; }
+  .ad-column::-webkit-scrollbar { width: 4px; }
   .ad-column::-webkit-scrollbar-thumb { background: #999; }
 
+  /* Реклама: обрезается, заполняет блок */
   .ad-banner {
     width: 100%;
+    height: 110px;             /* фиксированная высота, чтобы обрезать */
+    object-fit: cover;         /* ключевое: обрезка по краям */
+    object-position: center;
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    transition: transform 0.2s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     display: block;
     border: 2px solid transparent;
-    object-fit: contain;
+    transition: transform 0.2s, border-color 0.2s;
+    background: #fff;
+  }
+  @media (min-width: 900px) {
+    .ad-banner {
+      height: 220px;
+    }
   }
   .ad-banner:hover {
     transform: scale(1.03);
     border-color: #ff6600;
   }
 
+  /* Центральный контент */
   .content {
     flex: 1;
-    padding: 20px 12px;
+    padding: 16px 10px;
     background: #fff;
     min-height: 100vh;
-    min-width: 0;
+    min-width: 0;              /* важно: не даёт распирать */
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
   }
   @media (min-width: 900px) {
-    .content { padding: 30px 40px; }
+    .content {
+      padding: 30px 40px;
+    }
   }
 
   header {
     background: #d35400;
     color: white;
-    padding: 20px;
+    padding: 16px;
     border-radius: 12px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     text-align: center;
   }
-  header h1 { margin: 0; font-size: 20px; }
+  header h1 { margin: 0; font-size: 18px; line-height: 1.2; }
   @media (min-width: 900px) { header h1 { font-size: 28px; } }
-  header p { margin: 8px 0 0; opacity: 0.9; font-size: 14px; }
+  header p { margin: 6px 0 0; opacity: 0.9; font-size: 12px; }
+  @media (min-width: 900px) { header p { font-size: 16px; } }
 
-  .article { margin-bottom: 30px; line-height: 1.6; }
-  .article h2 { color: #c0392b; font-size: 18px; }
-  .article p { font-size: 15px; }
+  .article { margin-bottom: 24px; line-height: 1.5; }
+  .article h2 { color: #c0392b; font-size: 16px; margin-top: 0; }
+  @media (min-width: 900px) { .article h2 { font-size: 22px; } }
+  .article p { font-size: 13px; margin: 8px 0; }
+  @media (min-width: 900px) { .article p { font-size: 17px; } }
 
   .card-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 12px;
-    margin-top: 20px;
+    gap: 10px;
+    margin-top: 16px;
   }
   @media (min-width: 600px) {
-    .card-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .card-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   }
   .card {
     background: #fafafa;
     border: 1px solid #ddd;
-    padding: 12px;
+    padding: 10px;
     border-radius: 10px;
   }
-  .card h3 { margin-top: 0; color: #2980b9; font-size: 15px; }
+  .card h3 { margin: 0 0 6px 0; color: #2980b9; font-size: 13px; }
+  @media (min-width: 900px) { .card h3 { font-size: 16px; } }
+  .card p { margin: 0; font-size: 12px; }
+  @media (min-width: 900px) { .card p { font-size: 15px; } }
 
   .no-ads {
     color: #999;
-    font-size: 11px;
+    font-size: 10px;
     text-align: center;
-    padding: 8px 4px;
+    padding: 6px 2px;
+    word-break: break-word;
   }
 </style>
 </head>
@@ -120,7 +152,8 @@
 
     <div class="article">
       <h2>Странная кухня</h2>
-      <p>Здесь мы собираем неожиданные блюда со всего света. Главное — неожиданные сочетания и щепотка юмора. А по бокам — реклама, как на настоящем сайте.</p>
+      <p>Здесь мы собираем неожиданные блюда со всего света. Главное — неожиданные сочетания и щепотка юмора.</p>
+      <p>Прокручивай вниз — контент не ужат, а реклама по бокам аккуратно обрезана и выглядит как настоящие баннеры.</p>
     </div>
 
     <div class="card-grid">
@@ -155,9 +188,6 @@
     return imageExtensions.some(ext => name.toLowerCase().endsWith(ext));
   }
 
-  // Определяем ник и репозиторий из адреса сайта
-  // https://ник.github.io/репо/  ->  user=ник, repo=репо
-  // https://ник.github.io/        ->  user=ник, repo=ник.github.io
   function getRepoInfo() {
     const host = window.location.hostname;
     const parts = window.location.pathname.split('/').filter(Boolean);
@@ -179,36 +209,24 @@
 
   async function loadAds() {
     const { user, repo } = getRepoInfo();
-    console.log('GitHub repo:', user, repo);
-
     if (!user || !repo) {
-      leftColumn.innerHTML = '<div class="no-ads">Сайт открыт не на GitHub Pages</div>';
-      rightColumn.innerHTML = '<div class="no-ads">Сайт открыт не на GitHub Pages</div>';
+      leftColumn.innerHTML = '<div class="no-ads">Не GitHub Pages</div>';
+      rightColumn.innerHTML = '<div class="no-ads">Не GitHub Pages</div>';
       return;
     }
 
     let files = [];
-
-    // 1) Пробуем корень репозитория (там обычно лежат файлы)
     try {
       const rootFiles = await getContents(user, repo, '');
       files = files.concat(rootFiles);
-    } catch (e) {
-      console.warn('Не удалось получить корень:', e);
-    }
+    } catch (e) { console.warn(e); }
 
-    // 2) На всякий случай пробуем папку ads (если вдруг картинки там)
     try {
       const adsFiles = await getContents(user, repo, 'ads');
       files = files.concat(adsFiles);
-    } catch (e) {
-      // папки ads нет — не страшно
-    }
+    } catch (e) { /* нет папки ads */ }
 
-    // Только картинки, только файлы (не папки)
     const images = files.filter(f => f.type === 'file' && isImage(f.name));
-
-    console.log('Найдено картинок:', images.length);
 
     if (images.length === 0) {
       leftColumn.innerHTML = '<div class="no-ads">Картинки не найдены</div>';
@@ -218,31 +236,17 @@
 
     const shuffled = shuffle(images);
 
-    // Раскидываем по колонкам
+    // Раскидываем по колонкам, без дублирования
     shuffled.forEach((file, index) => {
       const img = document.createElement('img');
-      // raw URL надёжнее, чем download_url
       img.src = `https://raw.githubusercontent.com/${user}/${repo}/main/${file.path}`;
       img.alt = 'Реклама';
       img.className = 'ad-banner';
+      img.loading = 'lazy';
       img.onerror = () => { img.style.display = 'none'; };
 
       if (index % 2 === 0) leftColumn.appendChild(img);
       else rightColumn.appendChild(img);
-    });
-
-    // Дублируем, чтобы колонки были заполнены
-    const leftImgs = [...leftColumn.querySelectorAll('img')];
-    leftImgs.forEach(img => {
-      const c = img.cloneNode(true);
-      c.onerror = () => { c.style.display = 'none'; };
-      leftColumn.appendChild(c);
-    });
-    const rightImgs = [...rightColumn.querySelectorAll('img')];
-    rightImgs.forEach(img => {
-      const c = img.cloneNode(true);
-      c.onerror = () => { c.style.display = 'none'; };
-      rightColumn.appendChild(c);
     });
   }
 

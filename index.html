@@ -20,6 +20,7 @@
   #hud .mode { color:#7fd4ff; font-weight:600; }
   #hud .hint { color:#8fa0c0; font-size:.8rem; }
   #hud .name { color:#ffd080; font-weight:600; }
+  #hud .room { color:#7fd4ff; font-family:monospace; letter-spacing:2px; }
 
   #controls { position:fixed; inset:0; pointer-events:none; z-index:20; }
   #joystick {
@@ -70,13 +71,14 @@
   }
   .btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,180,255,.45); }
   .btn.ghost { background:transparent; border:1px solid #3a4a7a; color:#9fb0d0; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; box-shadow:none; }
   input {
     background:#0a1424; border:1px solid #2a3a5a; color:#fff;
     padding:11px 14px; border-radius:8px; font-size:1rem; text-align:center;
     width:240px; outline:none; letter-spacing:1px;
   }
   input:focus { border-color:#7fd4ff; box-shadow:0 0 12px rgba(127,212,255,.3); }
-  .code { font-family:monospace; color:#7fd4ff; font-size:1.6rem; letter-spacing:4px; text-shadow:0 0 14px #7fd4ff; }
+  .code { font-family:monospace; color:#7fd4ff; font-size:1.8rem; letter-spacing:5px; text-shadow:0 0 14px #7fd4ff; }
   .hint { font-size:.82rem; color:#6a7a9a; }
   .room-box { display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:8px; }
   .catch-popup {
@@ -90,6 +92,24 @@
   .catch-popup.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
   .catch-popup .fish-name { font-size:1.4rem; color:#ffd080; font-weight:700; }
   .catch-popup .fish-weight { font-size:1.1rem; color:#7fd4ff; margin-top:4px; }
+
+  /* Лобби после создания комнаты */
+  #lobbyScreen .room-code-big {
+    font-family:monospace; font-size:2.4rem; color:#7fd4ff; letter-spacing:8px;
+    text-shadow:0 0 20px #7fd4ff; margin:6px 0;
+  }
+  #lobbyScreen .players-list {
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:6px;
+    max-width:420px;
+  }
+  #lobbyScreen .player-chip {
+    background:rgba(30,50,90,.6); border:1px solid #3a4a7a;
+    padding:5px 12px; border-radius:16px; font-size:.85rem; color:#c0d0f0;
+  }
+  #lobbyScreen .player-chip.me { border-color:#7fd4ff; color:#7fd4ff; }
+  #lobbyScreen .waiting {
+    color:#8fa0c0; font-size:.85rem; margin-top:4px;
+  }
 </style>
 </head>
 <body>
@@ -97,14 +117,10 @@
 <!-- ЭКРАН ВХОДА -->
 <div class="overlay" id="loginScreen">
   <h1>ОЗЕРО</h1>
-  <p>Кооперативная рыбалка. Введи имя, выбери комнату — и вперёд.</p>
+  <p>Кооперативная рыбалка. Введи имя, создай комнату или войди по ID.</p>
   <input id="nameInput" placeholder="Твоё имя" maxlength="16">
   <div class="room-box">
     <button class="btn" id="createBtn">Создать комнату</button>
-    <div id="roomInfo" style="display:none">
-      <div class="hint">ID комнаты (передай друзьям):</div>
-      <div class="code" id="roomCode">—</div>
-    </div>
     <div class="hint">— или —</div>
     <input id="joinInput" placeholder="ID комнаты" maxlength="6">
     <button class="btn ghost" id="joinBtn">Войти</button>
@@ -112,9 +128,23 @@
   <div class="hint" id="statusEl">Готов к подключению</div>
 </div>
 
+<!-- ЛОББИ (после создания комнаты) -->
+<div class="overlay hide" id="lobbyScreen">
+  <h1>КОМНАТА СОЗДАНА</h1>
+  <p>Передай код друзьям — они смогут войти:</p>
+  <div class="room-code-big" id="lobbyCode">—</div>
+  <button class="btn ghost" id="copyCodeBtn" style="padding:6px 14px; font-size:.8rem;">📋 Копировать код</button>
+  <p style="margin-top:10px; color:#8fa0c0; font-size:.85rem;">Игроки в комнате:</p>
+  <div class="players-list" id="lobbyPlayers"></div>
+  <div class="waiting" id="lobbyWaiting">Ждём игроков...</div>
+  <button class="btn" id="startBtn" disabled style="margin-top:14px;">Начать игру</button>
+  <div class="hint">Кнопка станет активной, когда кто-то присоединится</div>
+</div>
+
 <!-- HUD -->
 <div id="hud" style="display:none">
   <span class="name" id="nameHud">—</span>
+  <span class="room" id="roomHud">—</span>
   <span class="mode" id="modeText">🚶 На суше</span>
   <span class="hint" id="hintText">WASD · E — лодка · F — удочка</span>
 </div>
@@ -144,27 +174,21 @@ const SUPABASE_KEY = 'sb_publishable__DAOtsbJgsZbC5vpMcYEbA_4yCcsnFP';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ============================================================
-   КОНСТАНТЫ МИРА
+   КОНСТАНТЫ
    ============================================================ */
-const WORLD = {
-  size: 500,
-  waterLevel: 0,
-  shoreHeight: 2.5,
-};
-const LAKE_SIZE = WORLD.size * 0.9;  // 450
-const SHORE_SIZE = WORLD.size * 1.4; // 700
+const WORLD = { size: 500, waterLevel: 0, shoreHeight: 2.5 };
+const LAKE_SIZE = WORLD.size * 0.9;
+const SHORE_SIZE = WORLD.size * 1.4;
+const LAKE_HALF = LAKE_SIZE / 2;
 
-/* ============================================================
-   ДАННЫЕ РЫБ
-   ============================================================ */
 const FISH_TYPES = [
-  { name: 'Карась',       minW: 0.1, maxW: 0.6,  chance: 35, color: 0xc8a040, size: 0.6 },
-  { name: 'Окунь',        minW: 0.2, maxW: 1.2,  chance: 25, color: 0x4a8a5a, size: 0.8 },
-  { name: 'Щука',         minW: 1.0, maxW: 5.0,  chance: 15, color: 0x3a6a4a, size: 1.4 },
-  { name: 'Карп',         minW: 1.5, maxW: 6.0,  chance: 10, color: 0x8a6a3a, size: 1.3 },
-  { name: 'Сом',          minW: 3.0, maxW: 12.0, chance: 8,  color: 0x3a3a4a, size: 1.8 },
-  { name: 'Судак',        minW: 0.8, maxW: 3.5,  chance: 5,  color: 0x6a7a8a, size: 1.2 },
-  { name: 'Золотая рыбка',minW: 0.1, maxW: 0.4,  chance: 2,  color: 0xffd040, size: 0.5 },
+  { name: 'Карась',        minW: 0.1, maxW: 0.6,  chance: 35, color: 0xc8a040, size: 0.6 },
+  { name: 'Окунь',         minW: 0.2, maxW: 1.2,  chance: 25, color: 0x4a8a5a, size: 0.8 },
+  { name: 'Щука',          minW: 1.0, maxW: 5.0,  chance: 15, color: 0x3a6a4a, size: 1.4 },
+  { name: 'Карп',          minW: 1.5, maxW: 6.0,  chance: 10, color: 0x8a6a3a, size: 1.3 },
+  { name: 'Сом',           minW: 3.0, maxW: 12.0, chance: 8,  color: 0x3a3a4a, size: 1.8 },
+  { name: 'Судак',         minW: 0.8, maxW: 3.5,  chance: 5,  color: 0x6a7a8a, size: 1.2 },
+  { name: 'Золотая рыбка', minW: 0.1, maxW: 0.4,  chance: 2,  color: 0xffd040, size: 0.5 },
 ];
 
 /* ============================================================
@@ -203,7 +227,7 @@ scene.add(sun);
 scene.add(new THREE.AmbientLight(0x404a70, 0.6));
 
 /* ============================================================
-   ВОДА (исправленный шейдер)
+   ВОДА
    ============================================================ */
 const waterGeo = new THREE.PlaneGeometry(SHORE_SIZE * 1.5, SHORE_SIZE * 1.5, 96, 96);
 waterGeo.rotateX(-Math.PI / 2);
@@ -261,7 +285,6 @@ const waterMat = new THREE.ShaderMaterial({
   `,
   transparent: true,
 });
-
 const water = new THREE.Mesh(waterGeo, waterMat);
 water.position.y = WORLD.waterLevel;
 scene.add(water);
@@ -272,27 +295,19 @@ scene.add(water);
 const grassMat = new THREE.MeshStandardMaterial({ color: 0x5a7a4a, roughness: 0.9 });
 const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2a878, roughness: 0.95 });
 
-// 4 полосы берега
 function addShoreStrip(x, z, w, h) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, WORLD.shoreHeight, h), grassMat);
   m.position.set(x, WORLD.shoreHeight / 2 - 0.2, z);
-  m.receiveShadow = true;
-  m.castShadow = true;
+  m.receiveShadow = true; m.castShadow = true;
   scene.add(m);
 }
-
 const outer = SHORE_SIZE / 2;
-const lakeHalf = LAKE_SIZE / 2;
-const stripThickness = outer - lakeHalf;
+const stripThickness = outer - LAKE_HALF;
+addShoreStrip(0, -(LAKE_HALF + stripThickness / 2), SHORE_SIZE, stripThickness);
+addShoreStrip(0, (LAKE_HALF + stripThickness / 2), SHORE_SIZE, stripThickness);
+addShoreStrip(-(LAKE_HALF + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
+addShoreStrip((LAKE_HALF + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
 
-// север / юг
-addShoreStrip(0, -(lakeHalf + stripThickness / 2), SHORE_SIZE, stripThickness);
-addShoreStrip(0, (lakeHalf + stripThickness / 2), SHORE_SIZE, stripThickness);
-// запад / восток
-addShoreStrip(-(lakeHalf + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
-addShoreStrip((lakeHalf + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
-
-// песчаная полоса (вдоль воды)
 const sandW = 8;
 function addSandStrip(x, z, w, h) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, h), sandMat);
@@ -300,10 +315,10 @@ function addSandStrip(x, z, w, h) {
   m.receiveShadow = true;
   scene.add(m);
 }
-addSandStrip(0, -(lakeHalf + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
-addSandStrip(0, (lakeHalf + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
-addSandStrip(-(lakeHalf + sandW / 2), 0, sandW, LAKE_SIZE);
-addSandStrip((lakeHalf + sandW / 2), 0, sandW, LAKE_SIZE);
+addSandStrip(0, -(LAKE_HALF + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
+addSandStrip(0, (LAKE_HALF + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
+addSandStrip(-(LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
+addSandStrip((LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
 
 /* ============================================================
    ОСТРОВА
@@ -313,8 +328,7 @@ function createIsland(x, z, radius) {
   const geo = new THREE.CylinderGeometry(radius, radius * 1.15, WORLD.shoreHeight, 24, 3);
   const mesh = new THREE.Mesh(geo, grassMat);
   mesh.position.set(x, WORLD.shoreHeight / 2 - 0.3, z);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
+  mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
   islands.push({ x, z, radius });
   for (let i = 0; i < 12; i++) {
@@ -340,7 +354,6 @@ createIsland(0, 0, 15);
    ============================================================ */
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 1 });
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a5a2a, roughness: 0.9 });
-
 function createTree(x, z) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 6, 6), trunkMat);
@@ -359,10 +372,10 @@ for (let i = 0; i < 34; i++) {
   const off = 12 + Math.random() * 35;
   const along = (Math.random() - 0.5) * LAKE_SIZE;
   let x, z;
-  if (side === 0) { x = along; z = -(lakeHalf + off); }
-  else if (side === 1) { x = along; z = (lakeHalf + off); }
-  else if (side === 2) { x = -(lakeHalf + off); z = along; }
-  else { x = (lakeHalf + off); z = along; }
+  if (side === 0) { x = along; z = -(LAKE_HALF + off); }
+  else if (side === 1) { x = along; z = (LAKE_HALF + off); }
+  else if (side === 2) { x = -(LAKE_HALF + off); z = along; }
+  else { x = (LAKE_HALF + off); z = along; }
   createTree(x, z);
 }
 
@@ -370,7 +383,7 @@ for (let i = 0; i < 34; i++) {
    ПРИЧАЛ
    ============================================================ */
 const dockMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
-const dockX = lakeHalf - 2;
+const dockX = LAKE_HALF - 2;
 const dock = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 20), dockMat);
 dock.position.set(dockX, WORLD.shoreHeight * 0.6, 0);
 dock.castShadow = true; dock.receiveShadow = true;
@@ -385,37 +398,30 @@ for (let i = -2; i <= 2; i++) {
 }
 
 /* ============================================================
-   СТЕНД С РЕКОРДНОЙ РЫБОЙ
+   СТЕНД С РЕКОРДОМ
    ============================================================ */
 const RECORD_STAND = {
-  x: lakeHalf + 15,
+  x: LAKE_HALF + 15,
   z: -25,
   fishMesh: null,
   labelMesh: null,
+  labelCanvas: null,
 };
-
 function createRecordStand() {
   const group = new THREE.Group();
   group.position.set(RECORD_STAND.x, WORLD.shoreHeight, RECORD_STAND.z);
-
-  // постамент
   const base = new THREE.Mesh(
     new THREE.BoxGeometry(5, 1.2, 5),
     new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.8 })
   );
-  base.position.y = 0.6;
-  base.castShadow = true; base.receiveShadow = true;
+  base.position.y = 0.6; base.castShadow = true; base.receiveShadow = true;
   group.add(base);
-
   const pillar = new THREE.Mesh(
     new THREE.BoxGeometry(0.8, 4, 0.8),
     new THREE.MeshStandardMaterial({ color: 0x5a5a6a, roughness: 0.7 })
   );
-  pillar.position.y = 3.2;
-  pillar.castShadow = true;
+  pillar.position.y = 3.2; pillar.castShadow = true;
   group.add(pillar);
-
-  // модель рыбы (по умолчанию — простой силуэт)
   const fish = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x6a6a7a, roughness: 0.6, metalness: 0.2 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), bodyMat);
@@ -427,11 +433,9 @@ function createRecordStand() {
   fish.add(tail);
   fish.position.y = 5.5;
   fish.rotation.y = Math.PI / 4;
-  fish.userData.baseMat = bodyMat;
   group.add(fish);
   RECORD_STAND.fishMesh = fish;
 
-  // табличка (CanvasTexture)
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 256;
   const labelMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(canvas) });
@@ -442,11 +446,9 @@ function createRecordStand() {
   group.add(label);
   RECORD_STAND.labelMesh = label;
   RECORD_STAND.labelCanvas = canvas;
-
   scene.add(group);
   updateRecordLabel('—', '0.0 кг', null);
 }
-
 function updateRecordLabel(name, weight, color) {
   const canvas = RECORD_STAND.labelCanvas;
   if (!canvas) return;
@@ -467,7 +469,6 @@ function updateRecordLabel(name, weight, color) {
   ctx.font = '36px sans-serif';
   ctx.fillText(weight, 256, 190);
   RECORD_STAND.labelMesh.material.map.needsUpdate = true;
-
   if (color !== null && RECORD_STAND.fishMesh) {
     RECORD_STAND.fishMesh.traverse(c => {
       if (c.isMesh) c.material.color.setHex(color);
@@ -477,7 +478,7 @@ function updateRecordLabel(name, weight, color) {
 createRecordStand();
 
 /* ============================================================
-   ЛОДКА (спавн в воде)
+   ЛОДКА / ПЕРСОНАЖ
    ============================================================ */
 function createBoat(color = 0x8a5a2a) {
   const g = new THREE.Group();
@@ -504,14 +505,6 @@ function createBoat(color = 0x8a5a2a) {
   return g;
 }
 
-// лодка локального игрока — в воде у причала
-const myBoat = createBoat(0x8a5a2a);
-myBoat.position.set(dockX - 8, WORLD.waterLevel, 0);
-scene.add(myBoat);
-
-/* ============================================================
-   ПЕРСОНАЖ
-   ============================================================ */
 function createCharacter(bodyColor = 0x3a6aaa) {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
@@ -535,20 +528,10 @@ function createCharacter(bodyColor = 0x3a6aaa) {
   return g;
 }
 
-// персонаж на причале
-const myCharacter = createCharacter(0x3a6aaa);
-myCharacter.position.set(dockX + 2, WORLD.shoreHeight, 4);
-scene.add(myCharacter);
-
-/* ============================================================
-   НИК НАД ГОЛОВОЙ (спрайт)
-   ============================================================ */
 function makeNameSprite(text) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 64;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0)';
-  ctx.fillRect(0, 0, 256, 64);
   ctx.font = 'bold 32px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -564,65 +547,93 @@ function makeNameSprite(text) {
   return sprite;
 }
 
-const myNameSprite = makeNameSprite('Игрок');
+const myBoat = createBoat(0x8a5a2a);
+myBoat.position.set(dockX - 8, WORLD.waterLevel, 0);
+scene.add(myBoat);
+
+const myCharacter = createCharacter(0x3a6aaa);
+myCharacter.position.set(dockX + 2, WORLD.shoreHeight, 4);
+scene.add(myCharacter);
+
+let myNameSprite = makeNameSprite('Игрок');
 myNameSprite.position.y = 3.2;
 myCharacter.add(myNameSprite);
 
 /* ============================================================
-   СОСТОЯНИЕ ИГРЫ
+   СОСТОЯНИЕ
    ============================================================ */
 const game = {
   mode: 'walk',
-  boatAngle: 0,
-  boatSpeed: 0,
-  camAngle: 0,
-  camPitch: 0.35,
+  boatAngle: 0, boatSpeed: 0,
+  camAngle: 0, camPitch: 0.35,
   joystick: { x: 0, y: 0, active: false },
   myName: 'Игрок',
   myId: Math.random().toString(36).slice(2, 10),
   roomId: null,
   channel: null,
-  players: {},        // id -> { name, boat, character, mode, x, z, angle, boatAngle, boatX, boatZ }
-  fishing: {
-    active: false,
-    state: 'idle',    // 'idle' | 'casting' | 'waiting' | 'bite' | 'reeling'
-    timer: 0,
-    bobber: null,
-    fish: null,
-  },
+  players: {},
+  fishing: { active: false, state: 'idle', timer: 0, bobber: null, fish: null },
   started: false,
+  isHost: false,
+  recordWeight: 0,
+  recordName: '—',
+  recordColor: null,
+  myScore: 0,
 };
 
 const keys = {};
 
 /* ============================================================
-   ВВОД ИМЕНИ / КОМНАТА
+   ЭКРАНЫ
    ============================================================ */
 const loginScreen = document.getElementById('loginScreen');
+const lobbyScreen = document.getElementById('lobbyScreen');
+const hud = document.getElementById('hud');
 const nameInput = document.getElementById('nameInput');
-const statusEl = document.getElementById('statusEl');
-const roomInfo = document.getElementById('roomInfo');
-const roomCode = document.getElementById('roomCode');
 const joinInput = document.getElementById('joinInput');
+const statusEl = document.getElementById('statusEl');
+const lobbyCode = document.getElementById('lobbyCode');
+const lobbyPlayers = document.getElementById('lobbyPlayers');
+const lobbyWaiting = document.getElementById('lobbyWaiting');
+const startBtn = document.getElementById('startBtn');
 
+/* ============================================================
+   СОЗДАНИЕ / ВХОД В КОМНАТУ
+   ============================================================ */
 document.getElementById('createBtn').onclick = async () => {
   const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
   game.myName = name;
+  game.isHost = true;
   const code = Math.random().toString(36).slice(2, 8).toUpperCase();
-  roomCode.textContent = code;
-  roomInfo.style.display = 'block';
-  document.getElementById('createBtn').style.display = 'none';
-  statusEl.textContent = 'Ждём игроков...';
   await connectRoom(code);
 };
 
 document.getElementById('joinBtn').onclick = async () => {
   const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
   game.myName = name;
+  game.isHost = false;
   const code = (joinInput.value || '').trim().toUpperCase();
-  if (!code) return;
-  statusEl.textContent = 'Подключаемся...';
+  if (!code) {
+    statusEl.textContent = 'Введи ID комнаты';
+    return;
+  }
   await connectRoom(code);
+};
+
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(lobbyCode.textContent).then(() => {
+    const btn = document.getElementById('copyCodeBtn');
+    const old = btn.textContent;
+    btn.textContent = '✓ Скопировано';
+    setTimeout(() => btn.textContent = old, 1500);
+  });
+};
+
+startBtn.onclick = () => {
+  if (!game.isHost) return;
+  // хост запускает игру для всех
+  sendEvent({ type: 'start' });
+  startGameLocal();
 };
 
 /* ============================================================
@@ -645,6 +656,8 @@ async function connectRoom(code) {
   channel.on('presence', { event: 'sync' }, () => {
     const stateNow = channel.presenceState();
     const ids = Object.keys(stateNow);
+    updateLobbyPlayers(ids, stateNow);
+
     for (const id of ids) {
       if (id !== game.myId) {
         const meta = stateNow[id][0];
@@ -653,23 +666,55 @@ async function connectRoom(code) {
         }
       }
     }
-    // удалить отключившихся
     for (const id of Object.keys(game.players)) {
-      if (!ids.includes(id)) {
-        removeRemotePlayer(id);
-      }
+      if (!ids.includes(id)) removeRemotePlayer(id);
     }
-    statusEl.textContent = `В комнате: ${ids.length}`;
+
+    // кнопка «Начать» активна, если в комнате >1
+    if (game.isHost) {
+      startBtn.disabled = ids.length < 2;
+      lobbyWaiting.textContent = ids.length < 2
+        ? 'Ждём игроков...'
+        : `В комнате: ${ids.length}. Можно начинать!`;
+    } else {
+      lobbyWaiting.textContent = `В комнате: ${ids.length}. Ждём хоста...`;
+    }
   });
 
   await channel.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') {
       await channel.track({ name: game.myName });
-      startGame();
+      if (game.isHost) {
+        // показываем лобби с кодом
+        loginScreen.classList.add('hide');
+        lobbyCode.textContent = code;
+        lobbyScreen.classList.remove('hide');
+        statusEl.textContent = 'Комната создана';
+      } else {
+        // гость ждёт старта
+        loginScreen.classList.add('hide');
+        lobbyCode.textContent = code;
+        lobbyScreen.classList.remove('hide');
+        lobbyWaiting.textContent = 'Ждём хоста...';
+      }
     }
   });
 }
 
+function updateLobbyPlayers(ids, stateNow) {
+  lobbyPlayers.innerHTML = '';
+  for (const id of ids) {
+    const meta = stateNow[id][0];
+    const chip = document.createElement('div');
+    chip.className = 'player-chip' + (id === game.myId ? ' me' : '');
+    chip.textContent = (meta && meta.name) || 'Игрок';
+    lobbyPlayers.appendChild(chip);
+  }
+}
+
+/* ============================================================
+   МУЛЬТИПЛЕЕР: спавн/удаление
+   ============================================================ */
 function spawnRemotePlayer(id, name) {
   const boat = createBoat(0x8a4a4a);
   boat.position.set(dockX - 15, WORLD.waterLevel, 8);
@@ -684,7 +729,6 @@ function spawnRemotePlayer(id, name) {
     name, boat, character, mode: 'walk',
     x: 0, z: 0, angle: 0, boatX: 0, boatZ: 0, boatAngle: 0,
   };
-  addToRemoteList(name);
 }
 
 function removeRemotePlayer(id) {
@@ -693,10 +737,6 @@ function removeRemotePlayer(id) {
   scene.remove(p.boat);
   scene.remove(p.character);
   delete game.players[id];
-}
-
-function addToRemoteList(name) {
-  // просто для информации — можно потом вывести список в HUD
 }
 
 function handleRemoteState(s) {
@@ -709,7 +749,6 @@ function handleRemoteState(s) {
   p.mode = s.mode;
   p.x = s.x; p.z = s.z; p.angle = s.angle;
   p.boatX = s.boatX; p.boatZ = s.boatZ; p.boatAngle = s.boatAngle;
-  // плавная интерполяция (просто телепорт — для простоты)
   if (p.mode === 'walk') {
     p.character.position.set(s.x, WORLD.shoreHeight, s.z);
     p.character.rotation.y = s.angle;
@@ -725,8 +764,10 @@ function handleRemoteState(s) {
 
 function handleRemoteEvent(e) {
   if (e.id === game.myId) return;
-  if (e.type === 'catch') {
-    // кто-то поймал рыбу
+  if (e.type === 'start' && !game.started) {
+    startGameLocal();
+  }
+  else if (e.type === 'catch') {
     if (e.weight > (game.recordWeight || 0)) {
       setRecord(e.name, e.weight, e.color);
     }
@@ -740,24 +781,25 @@ function handleRecordUpdate(r) {
 function setRecord(name, weight, color) {
   game.recordWeight = weight;
   game.recordName = name;
+  game.recordColor = color;
   updateRecordLabel(name, weight.toFixed(2) + ' кг', color);
 }
 
 /* ============================================================
    СТАРТ ИГРЫ
    ============================================================ */
-function startGame() {
+function startGameLocal() {
   if (game.started) return;
   game.started = true;
-  loginScreen.classList.add('hide');
-  document.getElementById('hud').style.display = 'flex';
+  lobbyScreen.classList.add('hide');
+  hud.style.display = 'flex';
   document.getElementById('nameHud').textContent = game.myName;
+  document.getElementById('roomHud').textContent = '#' + game.roomId;
   // обновить спрайт имени
-  myNameSprite.material.map.dispose();
-  const newSprite = makeNameSprite(game.myName);
   myCharacter.remove(myNameSprite);
-  myNameSprite.material = newSprite.material;
-  myNameSprite.scale.copy(newSprite.scale);
+  myNameSprite = makeNameSprite(game.myName);
+  myNameSprite.position.y = 3.2;
+  myCharacter.add(myNameSprite);
   updateHUD();
 }
 
@@ -770,11 +812,10 @@ window.addEventListener('keydown', e => {
   if (k === 'e') toggleMode();
   if (k === 'f') startFishing();
 });
-window.addEventListener('keyup', e => {
-  keys[e.key.toLowerCase()] = false;
-});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
 function toggleMode() {
+  if (!game.started) return;
   if (game.mode === 'walk') {
     const dx = myCharacter.position.x - myBoat.position.x;
     const dz = myCharacter.position.z - myBoat.position.z;
@@ -796,15 +837,15 @@ function toggleMode() {
 
 function findNearestLand(x, z) {
   const candidates = [];
-  const dN = Math.abs(z + lakeHalf);
-  const dS = Math.abs(z - lakeHalf);
-  const dW = Math.abs(x + lakeHalf);
-  const dE = Math.abs(x - lakeHalf);
+  const dN = Math.abs(z + LAKE_HALF);
+  const dS = Math.abs(z - LAKE_HALF);
+  const dW = Math.abs(x + LAKE_HALF);
+  const dE = Math.abs(x - LAKE_HALF);
   const min = Math.min(dN, dS, dW, dE);
-  if (min === dN) candidates.push({ x, z: -lakeHalf - 6 });
-  if (min === dS) candidates.push({ x, z: lakeHalf + 6 });
-  if (min === dW) candidates.push({ x: -lakeHalf - 6, z });
-  if (min === dE) candidates.push({ x: lakeHalf + 6, z });
+  if (min === dN) candidates.push({ x, z: -LAKE_HALF - 6 });
+  if (min === dS) candidates.push({ x, z: LAKE_HALF + 6 });
+  if (min === dW) candidates.push({ x: -LAKE_HALF - 6, z });
+  if (min === dE) candidates.push({ x: LAKE_HALF + 6, z });
   for (const isl of islands) {
     if (Math.hypot(x - isl.x, z - isl.z) < isl.radius + 12) {
       candidates.push({ x: isl.x + isl.radius * 0.7, z: isl.z });
@@ -821,21 +862,16 @@ function findNearestLand(x, z) {
 function startFishing() {
   if (!game.started) return;
   if (game.fishing.active) {
-    // если уже рыбачим — попытка вытянуть
-    if (game.fishing.state === 'bite') {
-      reelIn();
-    }
+    if (game.fishing.state === 'bite') reelIn();
     return;
   }
   if (game.mode !== 'boat') {
     showCatchPopup('Нужно быть в лодке', 'Сядь в лодку (E)');
     return;
   }
-  // заброс
   game.fishing.active = true;
   game.fishing.state = 'waiting';
-  game.fishing.timer = 2 + Math.random() * 4; // 2-6 секунд до поклёвки
-  // создать поплавок
+  game.fishing.timer = 2 + Math.random() * 4;
   const bobber = new THREE.Mesh(
     new THREE.SphereGeometry(0.2, 8, 8),
     new THREE.MeshStandardMaterial({ color: 0xff4040, emissive: 0xff2020, emissiveIntensity: 0.5 })
@@ -850,22 +886,18 @@ function startFishing() {
 
 function reelIn() {
   if (game.fishing.state !== 'bite') return;
-  // поймали!
   const fish = game.fishing.fish;
   if (game.fishing.bobber) scene.remove(game.fishing.bobber);
   game.fishing.active = false;
   game.fishing.state = 'idle';
   game.fishing.bobber = null;
   game.fishing.fish = null;
-  // счёт
   game.myScore = (game.myScore || 0) + 1;
   showCatchPopup(fish.name, fish.weight.toFixed(2) + ' кг');
-  // рекорд
   if (fish.weight > (game.recordWeight || 0)) {
     setRecord(game.myName, fish.weight, fish.color);
     sendRecord();
   }
-  // broadcast
   sendEvent({ type: 'catch', name: game.myName, weight: fish.weight, color: fish.color });
   updateHUD();
 }
@@ -873,17 +905,13 @@ function reelIn() {
 function updateFishing(dt) {
   const f = game.fishing;
   if (!f.active) return;
-
   if (f.bobber) {
     f.bobber.position.y = WORLD.waterLevel + 0.1 + Math.sin(clock.elapsedTime * 3) * 0.05;
   }
-
   if (f.state === 'waiting') {
     f.timer -= dt;
     if (f.timer <= 0) {
-      // поклёвка
       f.state = 'bite';
-      // выбрать рыбу
       const roll = Math.random() * 100;
       let acc = 0;
       let chosen = FISH_TYPES[0];
@@ -893,7 +921,6 @@ function updateFishing(dt) {
       }
       const weight = chosen.minW + Math.random() * (chosen.maxW - chosen.minW);
       f.fish = { ...chosen, weight };
-      // визуальный сигнал
       if (f.bobber) {
         f.bobber.material.color.setHex(0x00ff00);
         f.bobber.material.emissive.setHex(0x00ff00);
@@ -904,12 +931,11 @@ function updateFishing(dt) {
 }
 
 /* ============================================================
-   ПОПАП ПОИМКИ
+   ПОПАП
    ============================================================ */
 const catchPopup = document.getElementById('catchPopup');
 const catchName = document.getElementById('catchName');
 const catchWeight = document.getElementById('catchWeight');
-
 function showCatchPopup(name, weight) {
   catchName.textContent = name;
   catchWeight.textContent = weight;
@@ -922,7 +948,7 @@ function showCatchPopup(name, weight) {
    ============================================================ */
 let lastSync = 0;
 function sendState() {
-  if (!game.channel) return;
+  if (!game.channel || !game.started) return;
   const now = performance.now();
   if (now - lastSync < 100) return;
   lastSync = now;
@@ -954,7 +980,7 @@ function sendRecord() {
 }
 
 /* ============================================================
-   ДЖОЙСТИК И КНОПКИ (телефон)
+   ДЖОЙСТИК / КНОПКИ
    ============================================================ */
 const joyEl = document.getElementById('joystick');
 const knobEl = document.getElementById('knob');
@@ -1000,7 +1026,7 @@ actionBtn.addEventListener('touchstart', e => { e.preventDefault(); toggleMode()
 const fishBtn = document.getElementById('fishBtn');
 fishBtn.addEventListener('touchstart', e => { e.preventDefault(); startFishing(); }, { passive: false });
 
-/* Камера — свайп по экрану */
+/* Камера — свайп */
 let camTouchId = null, lastCamX = 0, lastCamY = 0;
 renderer.domElement.addEventListener('touchstart', e => {
   if (e.target === renderer.domElement) {
@@ -1021,7 +1047,7 @@ renderer.domElement.addEventListener('touchend', e => {
   for (const t of e.changedTouches) if (t.identifier === camTouchId) camTouchId = null;
 });
 
-/* Мышь — камера (ПК) */
+/* Мышь */
 let mouseDown = false, lastMX = 0, lastMY = 0;
 renderer.domElement.addEventListener('mousedown', e => {
   mouseDown = true; lastMX = e.clientX; lastMY = e.clientY;
@@ -1056,17 +1082,24 @@ function updateHUD() {
 }
 
 /* ============================================================
-   ИГРОВОЙ ЦИКЛ
+   ЦИКЛ
    ============================================================ */
 const clock = new THREE.Clock();
-
 function update(dt) {
   waterMat.uniforms.uTime.value = clock.elapsedTime;
-  if (game.mode === 'walk') updateWalk(dt);
-  else updateBoat(dt);
-  updateFishing(dt);
-  updateCamera(dt);
-  sendState();
+  if (game.started) {
+    if (game.mode === 'walk') updateWalk(dt);
+    else updateBoat(dt);
+    updateFishing(dt);
+    updateCamera(dt);
+    sendState();
+  } else {
+    // в лобби камера смотрит на озеро
+    game.camAngle += dt * 0.1;
+    const t = 30;
+    camera.position.set(Math.sin(game.camAngle) * 80, 30, Math.cos(game.camAngle) * 80);
+    camera.lookAt(0, 0, 0);
+  }
 }
 
 function updateWalk(dt) {
@@ -1142,11 +1175,8 @@ function updateCamera(dt) {
   camera.lookAt(target.x, target.y + targetY, target.z);
 }
 
-/* ============================================================
-   ВСПОМОГАТЕЛЬНЫЕ
-   ============================================================ */
 function isInWater(x, z) {
-  if (Math.abs(x) < lakeHalf && Math.abs(z) < lakeHalf) {
+  if (Math.abs(x) < LAKE_HALF && Math.abs(z) < LAKE_HALF) {
     for (const isl of islands) {
       if (Math.hypot(x - isl.x, z - isl.z) < isl.radius) return false;
     }
@@ -1154,7 +1184,6 @@ function isInWater(x, z) {
   }
   return false;
 }
-
 function lerpAngle(a, b, t) {
   let diff = b - a;
   while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1162,9 +1191,6 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
-/* ============================================================
-   RESIZE / ЗАПУСК
-   ============================================================ */
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();

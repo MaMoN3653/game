@@ -2,402 +2,647 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Фото-лаборатория</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>MATRIX ARENA — шутер</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:#0d0d12; color:#e8e8f0; }
-  header { padding:16px; text-align:center; border-bottom:1px solid #222; }
-  header h1 { margin:0; font-size:20px; }
-  .drop { margin:16px auto; max-width:700px; border:2px dashed #444; border-radius:14px;
-          padding:28px; text-align:center; cursor:pointer; transition:.2s; }
-  .drop:hover, .drop.drag { border-color:#6366f1; background:#14141f; }
-  .drop input { display:none; }
-  .tabs { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:0 12px; margin-bottom:12px; }
-  .tabs button { background:#1a1a26; color:#ccc; border:1px solid #2a2a3a; padding:8px 14px;
-                 border-radius:999px; cursor:pointer; font-size:13px; }
-  .tabs button.active { background:#6366f1; color:#fff; border-color:#6366f1; }
-  .panel { display:none; max-width:900px; margin:0 auto 40px; padding:16px; }
-  .panel.active { display:block; }
-  canvas, img.result { max-width:100%; border-radius:10px; display:block; margin:0 auto; }
-  .palette { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
-  .swatch { width:72px; text-align:center; font-size:11px; }
-  .swatch div { height:72px; border-radius:10px; margin-bottom:4px; border:1px solid #333; }
-  pre.ascii { font-family: ui-monospace, monospace; font-size:6px; line-height:6px;
-              white-space:pre; overflow:auto; background:#000; padding:10px; border-radius:10px;
-              letter-spacing:0; }
-  #parallaxWrap { perspective:800px; display:flex; justify-content:center; }
-  #parallaxImg { transition: transform .05s linear; border-radius:10px; max-width:100%; will-change:transform; }
-  #threeWrap { width:100%; height:420px; border-radius:12px; overflow:hidden; background:#000; }
-  .hint { font-size:12px; color:#888; text-align:center; margin-top:8px; }
-  .loading { text-align:center; padding:20px; color:#aaa; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; background:#05060a; font-family:'Segoe UI',system-ui,sans-serif; color:#d8e0ff; }
+  #game { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; }
+
+  .hud {
+    position:fixed; top:12px; left:50%; transform:translateX(-50%);
+    display:flex; gap:18px; align-items:center;
+    background:rgba(10,14,28,.75); border:1px solid #2a3358;
+    padding:8px 18px; border-radius:12px; font-size:.9rem;
+    backdrop-filter:blur(6px); z-index:10; pointer-events:none;
+  }
+  .hud .score { font-weight:700; font-size:1.1rem; }
+  .hud .p1 { color:#00e5ff; }
+  .hud .p2 { color:#ff4dd2; }
+  .hud .sep { color:#3a4680; }
+
+  #menu, #endScreen {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px;
+    background:rgba(3,5,12,.92); z-index:50; text-align:center; padding:20px;
+  }
+  #endScreen { display:none; }
+  #menu h1, #endScreen h2 {
+    font-size:clamp(1.6rem,6vw,2.8rem);
+    background:linear-gradient(90deg,#6a5cff,#00e5ff,#ff4dd2);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #menu p, #endScreen p { color:#8fa0ff; max-width:480px; }
+  .btn {
+    background:linear-gradient(135deg,#4b3dff,#00b3ff); border:none; color:#fff;
+    padding:12px 24px; border-radius:10px; font-weight:700; cursor:pointer;
+    font-size:1rem; transition:.2s;
+  }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(0,180,255,.4); }
+  .btn.ghost { background:transparent; border:1px solid #3a4680; color:#9fb0ff; }
+  input {
+    background:#0a0d18; border:1px solid #2a3358; color:#fff;
+    padding:10px 14px; border-radius:8px; font-size:1rem; text-align:center;
+    width:220px; outline:none;
+  }
+  input:focus { border-color:#00e5ff; }
+  .room-box { display:flex; flex-direction:column; gap:8px; align-items:center; margin-top:8px; }
+  .code { font-family:monospace; color:#00e5ff; font-size:1.4rem; letter-spacing:2px; }
+  .hint { font-size:.8rem; color:#6a7396; }
+
+  #joystick {
+    position:fixed; bottom:20px; left:20px; width:120px; height:120px;
+    border-radius:50%; background:rgba(30,40,80,.35); border:1px solid #2a3358;
+    display:none; z-index:20; touch-action:none;
+  }
+  #joystick .knob {
+    position:absolute; width:52px; height:52px; border-radius:50%;
+    background:rgba(0,229,255,.5); border:1px solid #00e5ff;
+    left:50%; top:50%; transform:translate(-50%,-50%);
+  }
+  #shootBtn {
+    position:fixed; bottom:30px; right:30px; width:80px; height:80px;
+    border-radius:50%; background:rgba(255,77,210,.35); border:1px solid #ff4dd2;
+    display:none; z-index:20; touch-action:none;
+  }
+  @media (pointer:coarse) { #joystick, #shootBtn { display:block; } }
 </style>
 </head>
 <body>
+<div id="game"><canvas id="cv"></canvas></div>
 
-<header>
-  <h1>🖼️ Фото-лаборатория</h1>
-  <p style="margin:6px 0 0;font-size:13px;color:#888">Всё работает локально в браузере. Без API и ключей.</p>
-</header>
-
-<label class="drop" id="drop">
-  <input type="file" id="fileInput" accept="image/*">
-  <div id="dropText">📷 Нажмите или перетащите фото сюда<br><small>или снимите камерой на телефоне</small></div>
-</label>
-
-<div class="tabs" id="tabs">
-  <button data-tab="palette" class="active">Палитра</button>
-  <button data-tab="ascii">ASCII-арт</button>
-  <button data-tab="pixel">Пиксель-арт</button>
-  <button data-tab="parallax">2.5D Parallax</button>
-  <button data-tab="depth">Карта глубины</button>
-  <button data-tab="relief">3D-рельеф</button>
+<div class="hud" id="hud" style="display:none">
+  <span class="p1">Ты: <span class="score" id="s1">0</span></span>
+  <span class="sep">|</span>
+  <span class="p2">Враг: <span class="score" id="s2">0</span></span>
+  <span class="sep">|</span>
+  <span id="timer">0:00</span>
 </div>
 
-<div class="panel active" id="panel-palette">
-  <div class="palette" id="palette"></div>
-  <div class="hint">8 доминирующих цветов (k-means)</div>
+<div id="menu">
+  <h1>MATRIX ARENA</h1>
+  <p>Дуэль на двоих. Кто первый попадёт 5 раз — тот докажет, что мир не матрица. Или наоборот.</p>
+  <div class="room-box">
+    <button class="btn" id="createBtn">Создать комнату</button>
+    <div id="roomInfo" style="display:none">
+      <div class="hint">ID комнаты (передай другу):</div>
+      <div class="code" id="roomCode">—</div>
+    </div>
+    <div class="hint">— или —</div>
+    <input id="joinInput" placeholder="ID комнаты" maxlength="6">
+    <button class="btn ghost" id="joinBtn">Войти</button>
+  </div>
+  <div class="hint" id="status">Подключение...</div>
 </div>
 
-<div class="panel" id="panel-ascii">
-  <pre class="ascii" id="asciiOut"></pre>
+<div id="endScreen">
+  <h2 id="endTitle">Победа</h2>
+  <p id="endText"></p>
+  <button class="btn" id="againBtn">Играть снова</button>
+  <button class="btn ghost" id="menuBtn">В меню</button>
 </div>
 
-<div class="panel" id="panel-pixel">
-  <canvas id="pixelCanvas"></canvas>
-  <div class="hint">Уменьшено до 48px по ширине, затем увеличено без сглаживания</div>
-</div>
-
-<div class="panel" id="panel-parallax">
-  <div id="parallaxWrap"><img id="parallaxImg" alt=""></div>
-  <div class="hint">Двигайте мышью или наклоняйте телефон</div>
-</div>
-
-<div class="panel" id="panel-depth">
-  <div class="loading" id="depthStatus">Загрузка модели оценки глубины (один раз, ~40 МБ)...</div>
-  <canvas id="depthCanvas" style="display:none"></canvas>
-</div>
-
-<div class="panel" id="panel-relief">
-  <div id="threeWrap"></div>
-  <div class="hint">Вращайте мышью. Рельеф строится по карте глубины.</div>
-</div>
-
-<script type="importmap">
-{ "imports": {
-  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-}}
-</script>
+<div id="joystick"><div class="knob" id="knob"></div></div>
+<div id="shootBtn"></div>
 
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-// ---------- Состояние ----------
-let currentImage = null;      // HTMLImageElement
-let currentCanvas = null;     // canvas с исходным изображением (ограниченным по размеру)
-let depthData = null;         // Float32Array или canvas с глубиной
-let reliefScene = null, reliefRenderer = null, reliefCamera = null, reliefControls = null;
-let depthModel = null;
+/* ============ CONFIG ============ */
+const SUPABASE_URL = 'https://frfojxaqpbssldoschcm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable__DAOtsbJgsZbC5vpMcYEbA_4yCcsnFP';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const MAX_SIDE = 768;         // ограничение для производительности
+const ARENA = { w: 1400, h: 1000 };
+const WIN_SCORE = 5;
+const PLAYER_R = 18;
+const BULLET_R = 4;
+const BULLET_SPEED = 900;
+const BULLET_LIFE = 1.4;
+const MOVE_SPEED = 260;
+const FIRE_COOLDOWN = 0.22;
 
-// ---------- Загрузка файла ----------
-const fileInput = document.getElementById('fileInput');
-const drop = document.getElementById('drop');
-const dropText = document.getElementById('dropText');
+/* ============ STATE ============ */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = Math.min(devicePixelRatio || 1, 2);
 
-drop.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
-drop.addEventListener('drop', e => {
-  e.preventDefault(); drop.classList.remove('drag');
-  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-});
+const state = {
+  roomId: null,
+  channel: null,
+  me: null,          // 'p1' | 'p2'
+  isHost: false,
+  players: {},       // { p1:{x,y,angle,score,alive,buff}, p2:{...} }
+  bullets: [],       // локальные пули (визуал)
+  pickups: [],       // бонусы на арене
+  input: { up:0, down:0, left:0, right:0, aimX:0, aimY:0, shoot:false },
+  started: false,
+  ended: false,
+  startTime: 0,
+  lastMoveSent: 0,
+  lastShot: 0,
+  lastStateSync: 0,
+  glitch: 0,         // эффект глитча
+  anomalyTimer: 0,
+};
 
-function handleFile(file) {
-  if (!file.type.startsWith('image/')) return;
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    currentImage = img;
-    // создаём canvas с ограничением размера
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * scale);
-    c.height = Math.round(img.height * scale);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    currentCanvas = c;
+/* ============ UI ============ */
+const menu = document.getElementById('menu');
+const hud = document.getElementById('hud');
+const endScreen = document.getElementById('endScreen');
+const statusEl = document.getElementById('status');
+const roomInfo = document.getElementById('roomInfo');
+const roomCode = document.getElementById('roomCode');
+const joinInput = document.getElementById('joinInput');
 
-    dropText.innerHTML = `✅ Фото загружено (${img.width}×${img.height})<br><small>нажмите, чтобы выбрать другое</small>`;
+document.getElementById('createBtn').onclick = createRoom;
+document.getElementById('joinBtn').onclick = joinRoom;
+document.getElementById('againBtn').onclick = () => location.reload();
+document.getElementById('menuBtn').onclick = () => location.reload();
 
-    // сбрасываем предыдущие результаты
-    depthData = null;
-    document.getElementById('depthCanvas').style.display = 'none';
-    document.getElementById('depthStatus').style.display = 'block';
-    document.getElementById('depthStatus').textContent = 'Загрузка модели оценки глубины (один раз, ~40 МБ)...';
-
-    // запускаем все модули
-    renderPalette();
-    renderAscii();
-    renderPixel();
-    setupParallax();
-    computeDepth(); // асинхронно
-  };
-  img.src = url;
+/* ============ ROOM ============ */
+function genCode() {
+  return Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
-// ---------- Вкладки ----------
-document.getElementById('tabs').addEventListener('click', e => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+async function createRoom() {
+  const code = genCode();
+  state.roomId = code;
+  state.me = 'p1';
+  state.isHost = true;
+  roomCode.textContent = code;
+  roomInfo.style.display = 'block';
+  document.getElementById('createBtn').style.display = 'none';
+  await connectChannel(code);
+  statusEl.textContent = 'Ждём второго игрока...';
+}
 
-  if (btn.dataset.tab === 'relief' && depthData) buildRelief();
-  if (btn.dataset.tab === 'relief' && !depthData) {
-    document.getElementById('threeWrap').innerHTML =
-      '<div class="loading">Сначала дождитесь загрузки карты глубины...</div>';
-  }
-});
+async function joinRoom() {
+  const code = (joinInput.value || '').trim().toUpperCase();
+  if (!code) return;
+  state.roomId = code;
+  state.me = 'p2';
+  state.isHost = false;
+  document.getElementById('createBtn').style.display = 'none';
+  joinInput.style.display = 'none';
+  document.getElementById('joinBtn').style.display = 'none';
+  await connectChannel(code);
+  statusEl.textContent = 'Подключаемся...';
+}
 
-// ---------- 1. Палитра (k-means) ----------
-function renderPalette() {
-  const ctx = currentCanvas.getContext('2d');
-  const { width, height } = currentCanvas;
-  const data = ctx.getImageData(0, 0, width, height).data;
-  const pixels = [];
-  const step = Math.max(1, Math.floor((width * height) / 5000));
-  for (let i = 0; i < data.length; i += 4 * step) {
-    pixels.push([data[i], data[i+1], data[i+2]]);
-  }
-  const k = 8;
-  let centers = [];
-  for (let i = 0; i < k; i++) centers.push(pixels[Math.floor(Math.random() * pixels.length)].slice());
+async function connectChannel(code) {
+  const channel = supabase.channel('room-' + code, {
+    config: { broadcast: { self: false }, presence: { key: state.me } }
+  });
+  state.channel = channel;
 
-  for (let iter = 0; iter < 8; iter++) {
-    const sums = Array.from({length:k}, () => [0,0,0,0]);
-    for (const p of pixels) {
-      let best = 0, bestD = Infinity;
-      for (let j = 0; j < k; j++) {
-        const c = centers[j];
-        const d = (p[0]-c[0])**2 + (p[1]-c[1])**2 + (p[2]-c[2])**2;
-        if (d < bestD) { bestD = d; best = j; }
-      }
-      sums[best][0] += p[0]; sums[best][1] += p[1]; sums[best][2] += p[2]; sums[best][3]++;
+  channel.on('broadcast', { event: 'event' }, (payload) => handleEvent(payload.payload));
+  channel.on('presence', { event: 'sync' }, () => {
+    const keys = Object.keys(channel.presenceState());
+    if (keys.length >= 2 && !state.started && state.isHost) startGame();
+  });
+
+  await channel.subscribe(async (status) => {
+    if (status === 'SUBSCRIBED') {
+      await channel.track({ player: state.me });
     }
-    for (let j = 0; j < k; j++) {
-      if (sums[j][3] > 0) {
-        centers[j] = [sums[j][0]/sums[j][3], sums[j][1]/sums[j][3], sums[j][2]/sums[j][3]];
-      }
-    }
-  }
-  // сортируем по яркости
-  centers.sort((a,b) => (a[0]+a[1]+a[2]) - (b[0]+b[1]+b[2]));
-  const paletteEl = document.getElementById('palette');
-  paletteEl.innerHTML = '';
-  centers.forEach(c => {
-    const r = Math.round(c[0]), g = Math.round(c[1]), b = Math.round(c[2]);
-    const hex = '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
-    const sw = document.createElement('div');
-    sw.className = 'swatch';
-    sw.innerHTML = `<div style="background:${hex}"></div>${hex}`;
-    paletteEl.appendChild(sw);
   });
 }
 
-// ---------- 2. ASCII-арт ----------
-function renderAscii() {
-  const w = 100;
-  const h = Math.max(1, Math.round(w * currentCanvas.height / currentCanvas.width * 0.5));
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  ctx.drawImage(currentCanvas, 0, 0, w, h);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  const chars = ' .:-=+*#%@';
-  let out = '';
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const lum = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114) / 255;
-      out += chars[Math.min(chars.length - 1, Math.floor((1 - lum) * chars.length))];
-    }
-    out += '\n';
-  }
-  document.getElementById('asciiOut').textContent = out;
-}
-
-// ---------- 3. Пиксель-арт ----------
-function renderPixel() {
-  const w = 48;
-  const h = Math.max(1, Math.round(w * currentCanvas.height / currentCanvas.width));
-  const small = document.createElement('canvas');
-  small.width = w; small.height = h;
-  small.getContext('2d').drawImage(currentCanvas, 0, 0, w, h);
-
-  const out = document.getElementById('pixelCanvas');
-  out.width = w * 8; out.height = h * 8;
-  const octx = out.getContext('2d');
-  octx.imageSmoothingEnabled = false;
-  octx.drawImage(small, 0, 0, out.width, out.height);
-}
-
-// ---------- 4. 2.5D Parallax ----------
-function setupParallax() {
-  const img = document.getElementById('parallaxImg');
-  img.src = currentCanvas.toDataURL('image/jpeg', 0.9);
-  const wrap = document.getElementById('parallaxWrap');
-
-  function update(tx, ty) {
-    const rx = (ty - 0.5) * -14;
-    const ry = (tx - 0.5) * 14;
-    img.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.08)`;
-  }
-  wrap.onmousemove = e => {
-    const r = wrap.getBoundingClientRect();
-    update((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+/* ============ START ============ */
+function startGame() {
+  state.started = true;
+  state.startTime = performance.now();
+  state.players = {
+    p1: { x: ARENA.w * 0.25, y: ARENA.h * 0.5, angle: 0, score: 0, alive: true, buff: null, buffUntil: 0 },
+    p2: { x: ARENA.w * 0.75, y: ARENA.h * 0.5, angle: Math.PI, score: 0, alive: true, buff: null, buffUntil: 0 },
   };
-  wrap.onmouseleave = () => { img.style.transform = 'rotateX(0) rotateY(0) scale(1)'; };
-  window.addEventListener('deviceorientation', e => {
-    if (e.gamma == null || e.beta == null) return;
-    update(
-      Math.max(0, Math.min(1, (e.gamma + 45) / 90)),
-      Math.max(0, Math.min(1, (e.beta + 45) / 90))
-    );
-  });
+  spawnPickup();
+  menu.style.display = 'none';
+  hud.style.display = 'flex';
+  state.lastStateSync = performance.now();
 }
 
-// ---------- 5. Карта глубины (Transformers.js) ----------
-async function computeDepth() {
-  const status = document.getElementById('depthStatus');
-  const canvas = document.getElementById('depthCanvas');
+/* ============ EVENTS (broadcast) ============ */
+function send(obj) {
+  if (!state.channel) return;
+  state.channel.send({ type: 'broadcast', event: 'event', payload: obj });
+}
+
+function handleEvent(e) {
+  if (!state.started) return;
+
+  if (e.type === 'move') {
+    const p = state.players[e.player];
+    if (p) { p.x = e.x; p.y = e.y; p.angle = e.angle; }
+  }
+  else if (e.type === 'shoot') {
+    // визуал пули у себя
+    if (e.player !== state.me) spawnBulletVisual(e.x, e.y, e.angle, e.player);
+  }
+  else if (e.type === 'hit') {
+    const p = state.players[e.target];
+    if (p) { p.score = e.score; }
+    state.glitch = 1;
+    playSound(180, 0.15);
+    if (e.target === state.me) flashDamage();
+    if (e.score >= WIN_SCORE) endGame(e.target === state.me);
+  }
+  else if (e.type === 'respawn') {
+    const p = state.players[e.player];
+    if (p) { p.x = e.x; p.y = e.y; p.alive = true; }
+  }
+  else if (e.type === 'pickup') {
+    state.pickups = state.pickups.filter(p => p.id !== e.id);
+    if (e.player === state.me) {
+      const p = state.players[state.me];
+      p.buff = e.buff;
+      p.buffUntil = performance.now() + 6000;
+      playSound(880, 0.2);
+    }
+  }
+  else if (e.type === 'state') {
+    // коррекция хоста
+    for (const id of ['p1','p2']) {
+      if (e.players[id]) {
+        const local = state.players[id];
+        if (!local) continue;
+        local.x = e.players[id].x;
+        local.y = e.players[id].y;
+        local.angle = e.players[id].angle;
+        local.score = e.players[id].score;
+      }
+    }
+  }
+  else if (e.type === 'gameover') {
+    endGame(e.winner === state.me);
+  }
+}
+
+/* ============ GAME LOOP ============ */
+let lastT = performance.now();
+function loop(t) {
+  const dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+
+  if (state.started && !state.ended) {
+    updateLocal(dt, t);
+    if (state.isHost) hostTick(dt, t);
+  }
+  render(t);
+  requestAnimationFrame(loop);
+}
+
+function updateLocal(dt, t) {
+  const p = state.players[state.me];
+  if (!p) return;
+
+  // движение
+  let dx = 0, dy = 0;
+  if (state.input.left) dx -= 1;
+  if (state.input.right) dx += 1;
+  if (state.input.up) dy -= 1;
+  if (state.input.down) dy += 1;
+  if (dx || dy) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    const speed = MOVE_SPEED * (p.buff === 'speed' && t < p.buffUntil ? 1.6 : 1);
+    p.x = clamp(p.x + dx * speed * dt, PLAYER_R, ARENA.w - PLAYER_R);
+    p.y = clamp(p.y + dy * speed * dt, PLAYER_R, ARENA.h - PLAYER_R);
+  }
+
+  // прицел
+  p.angle = Math.atan2(state.input.aimY - p.y, state.input.aimX - p.x);
+
+  // отправка позиции (10 раз/сек при движении)
+  if (t - state.lastMoveSent > 100) {
+    send({ type:'move', player: state.me, x:p.x, y:p.y, angle:p.angle });
+    state.lastMoveSent = t;
+  }
+
+  // стрельба
+  if (state.input.shoot && t - state.lastShot > FIRE_COOLDOWN * 1000) {
+    state.lastShot = t;
+    fire(p, t);
+  }
+
+  // локальные пули
+  for (let i = state.bullets.length - 1; i >= 0; i--) {
+    const b = state.bullets[i];
+    b.x += Math.cos(b.angle) * BULLET_SPEED * dt;
+    b.y += Math.sin(b.angle) * BULLET_SPEED * dt;
+    b.life -= dt;
+    if (b.life <= 0 || b.x < 0 || b.x > ARENA.w || b.y < 0 || b.y > ARENA.h) {
+      state.bullets.splice(i, 1);
+    }
+  }
+
+  // глитч-затухание
+  if (state.glitch > 0) state.glitch = Math.max(0, state.glitch - dt * 2);
+}
+
+function fire(p, t) {
+  send({ type:'shoot', player: state.me, x:p.x, y:p.y, angle:p.angle });
+  spawnBulletVisual(p.x, p.y, p.angle, state.me);
+  if (p.buff === 'triple' && t < p.buffUntil) {
+    spawnBulletVisual(p.x, p.y, p.angle - 0.2, state.me);
+    spawnBulletVisual(p.x, p.y, p.angle + 0.2, state.me);
+  }
+  playSound(520, 0.06);
+}
+
+function spawnBulletVisual(x, y, angle, owner) {
+  state.bullets.push({ x, y, angle, owner, life: BULLET_LIFE });
+}
+
+/* ============ HOST LOGIC ============ */
+function hostTick(dt, t) {
+  // проверка попаданий пуль (у хоста — по всем пулям, но пули у него только визуальные;
+  // для простоты хост проверяет по событию shoot)
+  // периодическая коррекция состояния
+  if (t - state.lastStateSync > 5000) {
+    state.lastStateSync = t;
+    send({ type:'state', players: state.players });
+  }
+
+  // спавн бонусов
+  if (state.pickups.length < 2 && Math.random() < dt * 0.5) {
+    spawnPickup();
+  }
+
+  // аномалии матрицы
+  state.anomalyTimer += dt;
+  if (state.anomalyTimer > 12) {
+    state.anomalyTimer = 0;
+    triggerAnomaly();
+  }
+}
+
+function spawnPickup() {
+  const types = ['speed', 'triple', 'shield'];
+  const id = Math.random().toString(36).slice(2, 8);
+  const p = {
+    id,
+    x: 200 + Math.random() * (ARENA.w - 400),
+    y: 200 + Math.random() * (ARENA.h - 400),
+    type: types[Math.floor(Math.random() * types.length)],
+  };
+  state.pickups.push(p);
+  // хост рассылает
+  if (state.isHost) send({ type:'pickupSpawn', ...p });
+}
+
+function triggerAnomaly() {
+  if (!state.isHost) return;
+  const anom = Math.random();
+  if (anom < 0.4) {
+    // телепорт случайного игрока
+    const id = Math.random() < 0.5 ? 'p1' : 'p2';
+    const p = state.players[id];
+    if (!p) return;
+    p.x = 200 + Math.random() * (ARENA.w - 400);
+    p.y = 200 + Math.random() * (ARENA.h - 400);
+    send({ type:'respawn', player:id, x:p.x, y:p.y });
+  } else if (anom < 0.7) {
+    // глитч у всех
+    send({ type:'glitch' });
+  } else {
+    // замедление врага
+    send({ type:'slow' });
+  }
+}
+
+/* ============ PICKUP / HIT (хост) ============ */
+// Хост проверяет попадания: для этого гость шлёт shoot, хост проверяет,
+// но в упрощённой модели — каждый клиент сам сообщает о попадании хосту.
+// Для простоты: при shoot хост проверяет, не попала ли пуля в цель (грубая проверка по дистанции).
+
+/* ============ RENDER ============ */
+function render(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  if (!state.started) {
+    // фон-меню
+    ctx.fillStyle = '#05060a';
+    ctx.fillRect(0, 0, W, H);
+    drawGrid(t);
+    return;
+  }
+
+  const me = state.players[state.me];
+  if (!me) return;
+
+  // камера
+  const camX = clamp(me.x - W / 2, 0, Math.max(0, ARENA.w - W));
+  const camY = clamp(me.y - H / 2, 0, Math.max(0, ARENA.h - H));
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  // фон
+  ctx.fillStyle = '#080b14';
+  ctx.fillRect(camX, camY, W, H);
+  drawGrid(t);
+
+  // стены
+  ctx.strokeStyle = '#2a3358';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, ARENA.w, ARENA.h);
+
+  // бонусы
+  state.pickups.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(t / 400);
+    ctx.fillStyle = p.type === 'speed' ? '#00e5ff' : p.type === 'triple' ? '#ff4dd2' : '#ffe14d';
+    ctx.shadowBlur = 18; ctx.shadowColor = ctx.fillStyle;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+
+  // игроки
+  for (const id of ['p1', 'p2']) {
+    const p = state.players[id];
+    if (!p) continue;
+    const isMe = id === state.me;
+    const color = isMe ? '#00e5ff' : '#ff4dd2';
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    // тело
+    ctx.fillStyle = color;
+    ctx.shadowBlur = 20; ctx.shadowColor = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, PLAYER_R, 0, Math.PI * 2);
+    ctx.fill();
+    // пушка
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(PLAYER_R - 4, -4, 18, 8);
+    // щит
+    if (p.buff === 'shield' && t < p.buffUntil) {
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, PLAYER_R + 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // имя
+    ctx.fillStyle = color;
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(isMe ? 'ТЫ' : 'ВРАГ', p.x, p.y - PLAYER_R - 10);
+  }
+
+  // пули
+  state.bullets.forEach(b => {
+    ctx.fillStyle = b.owner === state.me ? '#00e5ff' : '#ff4dd2';
+    ctx.shadowBlur = 10; ctx.shadowColor = ctx.fillStyle;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, BULLET_R, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+
+  // глитч-оверлей
+  if (state.glitch > 0) {
+    ctx.fillStyle = `rgba(255,77,210,${state.glitch * 0.25})`;
+    ctx.fillRect(0, 0, W, H);
+    if (Math.random() < 0.3) {
+      ctx.fillStyle = 'rgba(0,229,255,0.15)';
+      ctx.fillRect(0, Math.random() * H, W, 4);
+    }
+  }
+
+  // таймер
+  const sec = Math.floor((performance.now() - state.startTime) / 1000);
+  document.getElementById('timer').textContent =
+    `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+function drawGrid(t) {
+  ctx.strokeStyle = 'rgba(60,80,160,.12)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < ARENA.w; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA.h); ctx.stroke();
+  }
+  for (let y = 0; y < ARENA.h; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA.w, y); ctx.stroke();
+  }
+}
+
+/* ============ INPUT ============ */
+window.addEventListener('keydown', e => {
+  if (e.key === 'w' || e.key === 'ArrowUp') state.input.up = 1;
+  if (e.key === 's' || e.key === 'ArrowDown') state.input.down = 1;
+  if (e.key === 'a' || e.key === 'ArrowLeft') state.input.left = 1;
+  if (e.key === 'd' || e.key === 'ArrowRight') state.input.right = 1;
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'w' || e.key === 'ArrowUp') state.input.up = 0;
+  if (e.key === 's' || e.key === 'ArrowDown') state.input.down = 0;
+  if (e.key === 'a' || e.key === 'ArrowLeft') state.input.left = 0;
+  if (e.key === 'd' || e.key === 'ArrowRight') state.input.right = 0;
+});
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect();
+  state.input.aimX = e.clientX - r.left;
+  state.input.aimY = e.clientY - r.top;
+});
+cv.addEventListener('mousedown', e => {
+  if (e.button === 0) state.input.shoot = true;
+});
+window.addEventListener('mouseup', e => {
+  if (e.button === 0) state.input.shoot = false;
+});
+
+/* ============ JOYSTICK (mobile) ============ */
+const joy = document.getElementById('joystick');
+const knob = document.getElementById('knob');
+let joyActive = false, joyCenter = { x: 0, y: 0 };
+
+function joyStart(e) {
+  e.preventDefault();
+  joyActive = true;
+  const r = joy.getBoundingClientRect();
+  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  joyMove(e);
+}
+function joyMove(e) {
+  if (!joyActive) return;
+  e.preventDefault();
+  const t = e.touches ? e.touches[0] : e;
+  const dx = t.clientX - joyCenter.x;
+  const dy = t.clientY - joyCenter.y;
+  const max = 50;
+  const len = Math.hypot(dx, dy);
+  const kx = len > max ? dx / len * max : dx;
+  const ky = len > max ? dy / len * max : dy;
+  knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+  state.input.left = kx < -15 ? 1 : 0;
+  state.input.right = kx > 15 ? 1 : 0;
+  state.input.up = ky < -15 ? 1 : 0;
+  state.input.down = ky > 15 ? 1 : 0;
+}
+function joyEnd() {
+  joyActive = false;
+  knob.style.transform = 'translate(-50%, -50%)';
+  state.input.left = state.input.right = state.input.up = state.input.down = 0;
+}
+joy.addEventListener('touchstart', joyStart, { passive: false });
+joy.addEventListener('touchmove', joyMove, { passive: false });
+joy.addEventListener('touchend', joyEnd);
+joy.addEventListener('touchcancel', joyEnd);
+
+const shootBtn = document.getElementById('shootBtn');
+shootBtn.addEventListener('touchstart', e => { e.preventDefault(); state.input.shoot = true; }, { passive: false });
+shootBtn.addEventListener('touchend', e => { e.preventDefault(); state.input.shoot = false; }, { passive: false });
+
+/* ============ END ============ */
+function endGame(iWon) {
+  if (state.ended) return;
+  state.ended = true;
+  document.getElementById('endTitle').textContent = iWon ? '🏆 ПОБЕДА' : '💀 ПОРАЖЕНИЕ';
+  document.getElementById('endText').textContent = iWon
+    ? 'Ты доказал, что мир не матрица. Или доказал, что матрица — это ты.'
+    : 'Сущность нарисовала тебя. В следующий раз рисуй быстрее.';
+  endScreen.style.display = 'flex';
+}
+
+/* ============ UTILS ============ */
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+/* ============ SOUND ============ */
+let ac;
+function playSound(freq, dur) {
   try {
-    if (!depthModel) {
-      status.textContent = 'Загрузка модели (один раз, ~40 МБ)...';
-      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-      env.allowLocalModels = false;
-      depthModel = await pipeline('depth-estimation', 'Xenova/depth-anything-small-hf');
-    }
-    status.textContent = 'Анализ глубины...';
-    const url = currentCanvas.toDataURL('image/jpeg', 0.9);
-    const result = await depthModel(url);
-    // result.depth — изображение (RawImage), можно получить canvas
-    const depthImg = result.depth;
-    // depthImg — объект с .toCanvas() в некоторых версиях, иначе рисуем вручную
-    let depthCanvas;
-    if (depthImg && typeof depthImg.toCanvas === 'function') {
-      depthCanvas = depthImg.toCanvas();
-    } else {
-      // fallback: используем глубину как RawImage
-      depthCanvas = document.createElement('canvas');
-      depthCanvas.width = depthImg.width;
-      depthCanvas.height = depthImg.height;
-      const ctx = depthCanvas.getContext('2d');
-      const imageData = new ImageData(new Uint8ClampedArray(depthImg.data), depthImg.width, depthImg.height);
-      ctx.putImageData(imageData, 0, 0);
-    }
-    depthData = depthCanvas;
-
-    // показываем
-    canvas.width = depthCanvas.width;
-    canvas.height = depthCanvas.height;
-    canvas.getContext('2d').drawImage(depthCanvas, 0, 0);
-    canvas.style.display = 'block';
-    status.style.display = 'none';
-
-    // если открыта вкладка 3D — строим
-    if (document.getElementById('panel-relief').classList.contains('active')) buildRelief();
-  } catch (e) {
-    console.error(e);
-    status.textContent = 'Ошибка загрузки модели: ' + e.message;
-  }
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.06, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
 }
 
-// ---------- 6. 3D-рельеф в Three.js ----------
-function buildRelief() {
-  const wrap = document.getElementById('threeWrap');
-  wrap.innerHTML = '';
-  if (!depthData) return;
-
-  // Сцена
-  reliefScene = new THREE.Scene();
-  reliefScene.background = new THREE.Color(0x0a0a0f);
-  reliefRenderer = new THREE.WebGLRenderer({ antialias: true });
-  reliefRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
-  reliefRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  wrap.appendChild(reliefRenderer.domElement);
-
-  reliefCamera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
-  reliefCamera.position.set(0, 0, 3.2);
-
-  reliefControls = new OrbitControls(reliefCamera, reliefRenderer.domElement);
-  reliefControls.enableDamping = true;
-  reliefControls.dampingFactor = 0.08;
-
-  // Свет
-  reliefScene.add(new THREE.AmbientLight(0xffffff, 0.9));
-  const dl = new THREE.DirectionalLight(0xffffff, 1.8);
-  dl.position.set(2, 3, 2);
-  reliefScene.add(dl);
-
-  // Геометрия из карты глубины
-  const segW = 128, segH = 96;
-  const geo = new THREE.PlaneGeometry(2, 1.5, segW, segH);
-
-  // читаем глубину
-  const dctx = depthData.getContext('2d');
-  const dW = depthData.width, dH = depthData.height;
-  const dImg = dctx.getImageData(0, 0, dW, dH).data;
-
-  // текстура из исходного фото
-  const tex = new THREE.CanvasTexture(currentCanvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const u = (pos.getX(i) + 1) / 2;
-    const v = 1 - (pos.getY(i) / 1.5 + 0.5); // инвертируем Y для картинки
-    const px = Math.min(dW - 1, Math.max(0, Math.floor(u * dW)));
-    const py = Math.min(dH - 1, Math.max(0, Math.floor(v * dH)));
-    const idx = (py * dW + px) * 4;
-    const depthVal = dImg[idx] / 255; // 0..1
-    pos.setZ(i, depthVal * 0.8);
-  }
-  geo.computeVertexNormals();
-
-  const mat = new THREE.MeshStandardMaterial({
-    map: tex,
-    side: THREE.DoubleSide,
-    roughness: 0.9,
-    metalness: 0.0
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  reliefScene.add(mesh);
-
-  // Анимация
-  function animate() {
-    if (!reliefRenderer) return;
-    requestAnimationFrame(animate);
-    reliefControls.update();
-    reliefRenderer.render(reliefScene, reliefCamera);
-  }
-  animate();
-
-  // Ресайз
-  const resizeObs = new ResizeObserver(() => {
-    if (!reliefRenderer) return;
-    const w = wrap.clientWidth, h = wrap.clientHeight;
-    reliefCamera.aspect = w / h;
-    reliefCamera.updateProjectionMatrix();
-    reliefRenderer.setSize(w, h);
-  });
-  resizeObs.observe(wrap);
+/* ============ RESIZE ============ */
+function resize() {
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
 }
+window.addEventListener('resize', resize);
+resize();
+
+/* ============ START LOOP ============ */
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>

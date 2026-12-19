@@ -59,7 +59,6 @@
   }
   #shopBtn:hover { transform:scale(1.08); }
 
-  /* Панель эмоций — слева над джойстиком */
   #emoteBar {
     position:fixed; bottom:170px; left:24px;
     display:flex; flex-direction:column; gap:8px; z-index:22;
@@ -103,7 +102,6 @@
     width:240px; outline:none; letter-spacing:1px;
   }
   input:focus { border-color:#9fd0ff; box-shadow:0 0 12px rgba(127,212,255,.3); }
-  .room-code-big { font-family:monospace; font-size:2.4rem; color:#9fd0ff; letter-spacing:8px; text-shadow:0 0 20px #9fd0ff; margin:6px 0; }
   .hint { font-size:.82rem; color:#6a7a9a; }
   .room-box { display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:8px; }
   .catch-popup {
@@ -184,8 +182,10 @@
     padding:10px 14px; background:rgba(20,35,65,.5);
     border-radius:10px; border:1px solid #2a3a5a;
   }
+  #shopUI .row.maxed { opacity:0.5; }
   #shopUI .row .name { color:#c0d0f0; }
   #shopUI .row .price { color:#ffe14d; font-weight:700; cursor:pointer; }
+  #shopUI .row .price.max { color:#ff8080; cursor:default; }
   #shopUI .row .desc { font-size:.75rem; color:#6a7a9a; }
   #shopUI .coins-big { color:#ffe14d; font-size:1.3rem; text-align:center; font-weight:700; }
 
@@ -228,7 +228,7 @@
 <!-- КНОПКА МАГАЗИНА -->
 <div id="shopBtn">⚓</div>
 
-<!-- ПАНЕЛЬ ЭМОЦИЙ (слева над джойстиком) -->
+<!-- ПАНЕЛЬ ЭМОЦИЙ -->
 <div id="emoteBar" style="display:none">
   <button data-emote="wave" title="Махать (Q)">👋</button>
   <button data-emote="hello" title="Привет (1)">💬</button>
@@ -261,39 +261,39 @@
     <h2>⚓ СЕВЕРНЫЙ ПРИЧАЛ</h2>
     <div class="coins-big" id="shopCoins">💰 0 монет</div>
 
-    <div class="row">
+    <div class="row" id="rodRow">
       <div>
         <div class="name">🎣 Удочка «Мастер»</div>
-        <div class="desc">+15% к скорости вытягивания · ур. <span id="rodLevel">1</span></div>
+        <div class="desc">+8% к скорости вытягивания · ур. <span id="rodLevel">1</span> / 10</div>
       </div>
-      <div class="price" id="rodPrice">50 💰</div>
+      <div class="price" id="rodPrice">100 💰</div>
     </div>
 
-    <div class="row">
+    <div class="row" id="lineRow">
       <div>
         <div class="name">🪝 Крепкая леска</div>
-        <div class="desc">+3% к ширине зелёной зоны · ур. <span id="lineLevel">1</span></div>
+        <div class="desc">+1.5% к ширине зелёной зоны · ур. <span id="lineLevel">1</span> / 10</div>
       </div>
-      <div class="price" id="linePrice">60 💰</div>
+      <div class="price" id="linePrice">120 💰</div>
     </div>
 
-    <div class="row">
+    <div class="row" id="baitRow">
       <div>
         <div class="name">🪱 Наживка «Секрет»</div>
-        <div class="desc">Редкая рыба попадается чаще (×1.5) · ур. <span id="baitLevel">1</span></div>
+        <div class="desc">Редкая рыба чаще (×1.15) · ур. <span id="baitLevel">1</span> / 10</div>
       </div>
-      <div class="price" id="baitPrice">80 💰</div>
+      <div class="price" id="baitPrice">150 💰</div>
     </div>
 
     <div class="row" id="ticketRow">
       <div>
-        <div class="name">🎫 Билет на Южное озеро</div>
-        <div class="desc">Поездка на машине · возврат в тёплое озеро</div>
+        <div class="name">🎫 Билет в Океан</div>
+        <div class="desc">Поездка на машине · большая вода · 7 других рыб</div>
       </div>
-      <div class="price" id="ticketPrice">150 💰</div>
+      <div class="price" id="ticketPrice">400 💰</div>
     </div>
 
-    <button class="btn" id="useTicketBtn" style="display:none;">🚗 Ехать на Южное озеро</button>
+    <button class="btn" id="useTicketBtn" style="display:none;">🚗 Ехать в Океан</button>
     <button class="btn ghost" id="closeShopBtn">Закрыть</button>
   </div>
 </div>
@@ -318,7 +318,7 @@ const LAKE_SIZE = WORLD.size * 0.9;
 const SHORE_SIZE = WORLD.size * 1.4;
 const LAKE_HALF = LAKE_SIZE / 2;
 
-/* РЫБЫ СЕВЕРНОГО ОСТРОВА */
+/* СЕВЕРНЫЕ РЫБЫ */
 const FISH_TYPES = [
   { name: 'Форель',           minW: 0.3, maxW: 2.0,  chance: 30, color: 0x8a6a3a, size: 0.9, shape: 'normal', difficulty: 0.45, pricePerKg: 25 },
   { name: 'Лосось',           minW: 2.0, maxW: 8.0,  chance: 20, color: 0xd06a4a, size: 1.5, shape: 'long',   difficulty: 0.75, pricePerKg: 35 },
@@ -328,6 +328,17 @@ const FISH_TYPES = [
   { name: 'Палтус',           minW: 5.0, maxW: 20.0, chance: 8,  color: 0x3a4a5a, size: 2.0, shape: 'long',   difficulty: 0.95, pricePerKg: 50 },
   { name: 'Кристальная рыбка',minW: 0.1, maxW: 0.4,  chance: 5,  color: 0xa0e0ff, size: 0.5, shape: 'round',  difficulty: 0.35, pricePerKg: 500 },
 ];
+
+/* ПРОКАЧКА */
+const MAX_LEVEL = 10;
+const UPGRADE_BASE = { rod: 100, line: 120, bait: 150 };
+const UPGRADE_MULT = 1.8;
+const UPGRADE_BONUS = { rod: 0.08, line: 0.015, bait: 0.15 };
+const TICKET_PRICE = 400;
+
+function upgradePrice(key, currentLevel) {
+  return Math.round(UPGRADE_BASE[key] * Math.pow(UPGRADE_MULT, currentLevel - 1));
+}
 
 /* СЦЕНА — холодная палитра */
 const scene = new THREE.Scene();
@@ -386,7 +397,7 @@ const water = new THREE.Mesh(waterGeo, waterMat);
 water.position.y = WORLD.waterLevel;
 scene.add(water);
 
-/* ЗЕМЛЯ — холодные тона */
+/* ЗЕМЛЯ */
 const grassMat = new THREE.MeshStandardMaterial({ color: 0x4a6a5a, roughness: 0.95 });
 const sandMat = new THREE.MeshStandardMaterial({ color: 0x9ab0c0, roughness: 0.95 });
 function addShoreStrip(x, z, w, h) {
@@ -728,6 +739,8 @@ const game = {
   hasTicket: false,
   shopOpen: false,
   waveTimer: 0,
+  progressLoaded: false,
+  savingProgress: false,
 };
 
 let travelState = null;
@@ -748,10 +761,79 @@ if (urlParams.get('room')) {
   setTimeout(() => document.getElementById('joinBtn').click(), 200);
 }
 
+/* ЗАГРУЗКА / СОХРАНЕНИЕ ПРОГРЕССА */
+async function loadProgress(nickname) {
+  try {
+    const { data, error } = await supabase
+      .from('player_progress')
+      .select('*')
+      .eq('nickname', nickname)
+      .maybeSingle();
+    if (error) { console.warn('loadProgress error:', error); return null; }
+    return data;
+  } catch (e) {
+    console.warn('loadProgress exception:', e);
+    return null;
+  }
+}
+
+async function applyProgress(nickname) {
+  const data = await loadProgress(nickname);
+  if (!data) {
+    game.coins = 0; game.rodLevel = 1; game.lineLevel = 1; game.baitLevel = 1;
+    game.myScore = 0; game.recordWeight = 0; game.recordName = '—'; game.recordColor = null; game.recordType = null;
+    game.progressLoaded = true;
+    return;
+  }
+  game.coins = data.coins || 0;
+  game.rodLevel = Math.min(MAX_LEVEL, data.rod_level || 1);
+  game.lineLevel = Math.min(MAX_LEVEL, data.line_level || 1);
+  game.baitLevel = Math.min(MAX_LEVEL, data.bait_level || 1);
+  game.myScore = data.score || 0;
+  game.recordWeight = data.record_weight || 0;
+  game.recordName = data.record_name || '—';
+  game.recordColor = data.record_color || null;
+  game.recordType = data.record_type || null;
+  if (game.recordWeight > 0) {
+    updateRecordLabel(game.recordName, game.recordWeight.toFixed(2) + ' кг', game.recordColor, game.recordType);
+  }
+  game.progressLoaded = true;
+}
+
+async function saveProgress() {
+  if (!game.myName || game.savingProgress || !game.progressLoaded) return;
+  game.savingProgress = true;
+  try {
+    const { error } = await supabase
+      .from('player_progress')
+      .upsert({
+        nickname: game.myName,
+        coins: game.coins,
+        rod_level: game.rodLevel,
+        line_level: game.lineLevel,
+        bait_level: game.baitLevel,
+        record_weight: game.recordWeight || 0,
+        record_name: game.recordName || '',
+        record_color: game.recordColor || 0,
+        record_type: game.recordType || null,
+        score: game.myScore || 0,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'nickname' });
+    if (error) console.warn('saveProgress error:', error);
+  } catch (e) {
+    console.warn('saveProgress exception:', e);
+  }
+  game.savingProgress = false;
+}
+
+setInterval(() => { if (game.started && game.progressLoaded) saveProgress(); }, 15000);
+window.addEventListener('beforeunload', () => { if (game.started && game.progressLoaded) saveProgress(); });
+
 /* ВХОД (только по коду комнаты) */
 document.getElementById('joinBtn').onclick = async () => {
   const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
   game.myName = name;
+  if (!game.progressLoaded) await applyProgress(name);
   const code = (joinInput.value || '').trim().toUpperCase();
   if (!code) { statusEl.textContent = 'Введи ID комнаты'; return; }
   await connectRoom(code);
@@ -759,7 +841,7 @@ document.getElementById('joinBtn').onclick = async () => {
 
 async function connectRoom(code) {
   game.roomId = code;
-  const channel = supabase.channel('lake-' + code, {
+  const channel = supabase.channel('north-' + code, {
     config: { broadcast: { self: false }, presence: { key: game.myId } }
   });
   game.channel = channel;
@@ -843,6 +925,7 @@ function handleRemoteEvent(e) {
       game.coins += e.amount;
       document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
       showCatchPopup('Подарок!', '+' + e.amount + ' 💰 от ' + e.fromName, '🎁');
+      saveProgress();
     }
   }
   else if (e.type === 'travelStart') spawnRemoteCarTravel(e);
@@ -938,6 +1021,7 @@ function doGift() {
   sendEvent({ type: 'gift', to: nearest.id, fromName: game.myName, amount: 10 });
   showCatchPopup('Подарок отправлен', nearest.p.name + ' получил 10 💰', '🎁');
   showEmoteBubble(nearest.p.character, 'gift');
+  saveProgress();
 }
 
 /* РЫБАЛКА */
@@ -990,8 +1074,8 @@ function beginReelMiniGame() {
   f.reelStartTime = clock.elapsedTime;
   f._timeout = null; f._nextFlip = 0;
   const d = fish.difficulty;
-  const rodBonus = 1 + (game.rodLevel - 1) * 0.15;
-  const lineBonus = (game.lineLevel - 1) * 3.0;
+  const rodBonus = 1 + (game.rodLevel - 1) * UPGRADE_BONUS.rod;
+  const lineBonus = (game.lineLevel - 1) * UPGRADE_BONUS.line * 100;
   const zoneHalf = Math.max(12, 24 - d * 14 + lineBonus);
   f.zoneStart = 50 - zoneHalf; f.zoneEnd = 50 + zoneHalf;
   f._rodBonus = rodBonus;
@@ -1037,6 +1121,7 @@ function finishReelSuccess() {
   }
   sendEvent({ type: 'catch', name: game.myName, weight: fish.weight, color: fish.color, type: fish });
   updateHUD();
+  saveProgress();
 }
 function finishReelFail(reason) {
   const f = game.fishing;
@@ -1055,7 +1140,7 @@ function updateFishing(dt) {
       f.state = 'bite';
       const roll = Math.random() * 100;
       let acc = 0, chosen = FISH_TYPES[0];
-      const baitBonus = 1 + (game.baitLevel - 1) * 0.5;
+      const baitBonus = 1 + (game.baitLevel - 1) * UPGRADE_BONUS.bait;
       for (const ft of FISH_TYPES) {
         let chance = ft.chance;
         if (ft.chance < 10) chance *= baitBonus;
@@ -1147,14 +1232,16 @@ document.getElementById('shopBtn').addEventListener('touchstart', e => { e.preve
 document.getElementById('closeShopBtn').onclick = () => { game.shopOpen = false; shopUI.classList.remove('show'); };
 
 function buyUpgrade(key) {
-  const prices = { rod: 50, line: 60, bait: 80 };
   const levels = { rod: 'rodLevel', line: 'lineLevel', bait: 'baitLevel' };
-  const price = prices[key] * game[levels[key]];
+  const cur = game[levels[key]];
+  if (cur >= MAX_LEVEL) { showCatchPopup('Максимум', 'Уже максимальный уровень', ''); return; }
+  const price = upgradePrice(key, cur);
   if (game.coins < price) { showCatchPopup('Недостаточно монет', 'Нужно ' + price + ' 💰', ''); return; }
   game.coins -= price;
-  game[levels[key]]++;
+  game[levels[key]] = cur + 1;
   document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
   updateShopUI();
+  saveProgress();
 }
 document.getElementById('rodPrice').onclick = () => buyUpgrade('rod');
 document.getElementById('linePrice').onclick = () => buyUpgrade('line');
@@ -1162,12 +1249,13 @@ document.getElementById('baitPrice').onclick = () => buyUpgrade('bait');
 
 document.getElementById('ticketPrice').onclick = () => {
   if (game.hasTicket) return;
-  if (game.coins < 150) { showCatchPopup('Недостаточно монет', 'Нужно 150 💰', ''); return; }
-  game.coins -= 150;
+  if (game.coins < TICKET_PRICE) { showCatchPopup('Недостаточно монет', 'Нужно ' + TICKET_PRICE + ' 💰', ''); return; }
+  game.coins -= TICKET_PRICE;
   game.hasTicket = true;
   document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
   updateShopUI();
-  showCatchPopup('Билет куплен!', 'Теперь можно ехать домой', '🎫');
+  showCatchPopup('Билет куплен!', 'Теперь можно ехать в Океан', '🎫');
+  saveProgress();
 };
 
 document.getElementById('useTicketBtn').onclick = () => {
@@ -1182,9 +1270,22 @@ function updateShopUI() {
   document.getElementById('rodLevel').textContent = game.rodLevel;
   document.getElementById('lineLevel').textContent = game.lineLevel;
   document.getElementById('baitLevel').textContent = game.baitLevel;
-  document.getElementById('rodPrice').textContent = (50 * game.rodLevel) + ' 💰';
-  document.getElementById('linePrice').textContent = (60 * game.lineLevel) + ' 💰';
-  document.getElementById('baitPrice').textContent = (80 * game.baitLevel) + ' 💰';
+
+  const rodMax = game.rodLevel >= MAX_LEVEL;
+  const lineMax = game.lineLevel >= MAX_LEVEL;
+  const baitMax = game.baitLevel >= MAX_LEVEL;
+
+  document.getElementById('rodPrice').textContent = rodMax ? 'MAX' : upgradePrice('rod', game.rodLevel) + ' 💰';
+  document.getElementById('linePrice').textContent = lineMax ? 'MAX' : upgradePrice('line', game.lineLevel) + ' 💰';
+  document.getElementById('baitPrice').textContent = baitMax ? 'MAX' : upgradePrice('bait', game.baitLevel) + ' 💰';
+
+  document.getElementById('rodPrice').classList.toggle('max', rodMax);
+  document.getElementById('linePrice').classList.toggle('max', lineMax);
+  document.getElementById('baitPrice').classList.toggle('max', baitMax);
+  document.getElementById('rodRow').classList.toggle('maxed', rodMax);
+  document.getElementById('lineRow').classList.toggle('maxed', lineMax);
+  document.getElementById('baitRow').classList.toggle('maxed', baitMax);
+
   const ticketRow = document.getElementById('ticketRow');
   const useBtn = document.getElementById('useTicketBtn');
   if (game.hasTicket) {
@@ -1193,12 +1294,12 @@ function updateShopUI() {
     useBtn.style.display = 'block';
   } else {
     ticketRow.style.opacity = '1';
-    document.getElementById('ticketPrice').textContent = '150 💰';
+    document.getElementById('ticketPrice').textContent = TICKET_PRICE + ' 💰';
     useBtn.style.display = 'none';
   }
 }
 
-/* ПОЕЗДКА НА МАШИНЕ — обратно на Южное озеро */
+/* ПОЕЗДКА — в Океан (index3.html) */
 function startCarTravel() {
   if (travelState) return;
   sendEvent({ type: 'travelStart', player: game.myId, name: game.myName, x: myCharacter.position.x, z: myCharacter.position.z });
@@ -1255,13 +1356,14 @@ function updateCarTravel(dt) {
   camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 1 - Math.pow(0.001, dt));
   camera.lookAt(ts.car.position.x, ts.car.position.y + 1, ts.car.position.z);
   if (p >= 1) {
+    saveProgress();
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:999;opacity:0;transition:opacity 0.6s;';
     document.body.appendChild(overlay);
     requestAnimationFrame(() => { overlay.style.opacity = '1'; });
     setTimeout(() => {
       const params = new URLSearchParams({ room: game.roomId, name: game.myName, coins: game.coins });
-      location.href = 'index.html?' + params.toString();
+      location.href = 'index3.html?' + params.toString();
     }, 700);
   }
 }

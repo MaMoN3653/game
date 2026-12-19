@@ -57,6 +57,22 @@
   }
   #shopBtn:hover { transform:scale(1.08); }
 
+  /* Кнопки взаимодействия */
+  #emoteBar {
+    position:fixed; bottom:130px; left:50%; transform:translateX(-50%);
+    display:flex; gap:8px; z-index:22;
+  }
+  #emoteBar button {
+    width:48px; height:48px; border-radius:50%;
+    background:rgba(30,45,80,.6); border:1px solid #3a4a7a;
+    color:#fff; font-size:1.2rem; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 12px rgba(0,0,0,.4);
+    transition:.15s;
+  }
+  #emoteBar button:hover { transform:scale(1.1); border-color:#7fd4ff; }
+  #emoteBar button.active { background:rgba(127,212,255,.4); border-color:#7fd4ff; }
+
   .overlay {
     position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
     flex-direction:column; gap:16px;
@@ -167,6 +183,18 @@
   #shopUI .row .price { color:#ffe14d; font-weight:700; cursor:pointer; }
   #shopUI .row .desc { font-size:.75rem; color:#6a7a9a; }
   #shopUI .coins-big { color:#ffe14d; font-size:1.3rem; text-align:center; font-weight:700; }
+
+  /* Всплывающие эмодзи над игроком */
+  .emote-bubble {
+    position:fixed; font-size:1.6rem; pointer-events:none; z-index:60;
+    animation: emoteFloat 2s forwards;
+    text-shadow: 0 0 10px rgba(0,0,0,.8);
+  }
+  @keyframes emoteFloat {
+    0% { opacity:0; transform:translateY(0) scale(0.5); }
+    20% { opacity:1; transform:translateY(-10px) scale(1.1); }
+    100% { opacity:0; transform:translateY(-70px) scale(1); }
+  }
 </style>
 </head>
 <body>
@@ -209,6 +237,15 @@
 
 <!-- КНОПКА МАГАЗИНА -->
 <div id="shopBtn">⚓</div>
+
+<!-- ПАНЕЛЬ ЭМОЦИЙ -->
+<div id="emoteBar" style="display:none">
+  <button data-emote="wave" title="Махать (Q)">👋</button>
+  <button data-emote="hello" title="Привет (1)">💬</button>
+  <button data-emote="bite" title="Клюёт! (2)">🐟</button>
+  <button data-emote="help" title="Помоги (3)">🆘</button>
+  <button data-emote="gift" title="Подарок (G)">🎁</button>
+</div>
 
 <!-- УПРАВЛЕНИЕ -->
 <div id="controls">
@@ -301,7 +338,6 @@ const FISH_TYPES = [
   { name: 'Золотая рыбка', minW: 0.1, maxW: 0.4,  chance: 2,  color: 0xffd040, size: 0.5, shape: 'round',  difficulty: 0.3,  pricePerKg: 200 },
 ];
 
-/* СЦЕНА */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a2844);
 scene.fog = new THREE.FogExp2(0x1a2844, 0.0025);
@@ -327,7 +363,6 @@ sun.shadow.camera.far = 500;
 scene.add(sun);
 scene.add(new THREE.AmbientLight(0x404a70, 0.6));
 
-/* ВОДА */
 const waterGeo = new THREE.PlaneGeometry(SHORE_SIZE * 1.5, SHORE_SIZE * 1.5, 96, 96);
 waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.ShaderMaterial({
@@ -358,7 +393,6 @@ const water = new THREE.Mesh(waterGeo, waterMat);
 water.position.y = WORLD.waterLevel;
 scene.add(water);
 
-/* ЗЕМЛЯ */
 const grassMat = new THREE.MeshStandardMaterial({ color: 0x5a7a4a, roughness: 0.9 });
 const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2a878, roughness: 0.95 });
 function addShoreStrip(x, z, w, h) {
@@ -382,7 +416,6 @@ addSandStrip(0, (LAKE_HALF + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
 addSandStrip(-(LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
 addSandStrip((LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
 
-/* ОСТРОВА */
 const islands = [];
 function createIsland(x, z, radius) {
   const geo = new THREE.CylinderGeometry(radius, radius * 1.15, WORLD.shoreHeight, 24, 3);
@@ -404,7 +437,6 @@ createIsland(-80, 80, 18);
 createIsland(90, -70, 24);
 createIsland(0, 0, 15);
 
-/* ДЕРЕВЬЯ */
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 1 });
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a6a2a, roughness: 0.9 });
 const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3a7a3a, roughness: 0.9 });
@@ -438,7 +470,6 @@ for (let i = 0; i < 34; i++) {
   createTree(x, z);
 }
 
-/* ПРИЧАЛ */
 const dockMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
 const dockX = LAKE_HALF - 2;
 const dock = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 20), dockMat);
@@ -452,7 +483,6 @@ for (let i = -2; i <= 2; i++) {
   }
 }
 
-/* 3D-РЫБА */
 function createFishModel(type, scale = 1) {
   const g = new THREE.Group();
   const color = type.color;
@@ -485,7 +515,6 @@ function createFishModel(type, scale = 1) {
   return g;
 }
 
-/* СТЕНД */
 const RECORD_STAND = { x: LAKE_HALF + 15, z: -25, fishMesh: null, labelMesh: null, labelCanvas: null };
 function createRecordStand() {
   const group = new THREE.Group();
@@ -523,7 +552,6 @@ function updateRecordLabel(name, weight, color, type = null) {
 }
 createRecordStand();
 
-/* ЛОДКА */
 function createBoat(color = 0x8a5a2a) {
   const g = new THREE.Group();
   const hullMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
@@ -556,7 +584,6 @@ function createBoat(color = 0x8a5a2a) {
   return g;
 }
 
-/* ПЕРСОНАЖ */
 function createCharacter(bodyColor = 0x3a6aaa, skinColor = 0xffcc99) {
   const g = new THREE.Group();
   const shirtMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
@@ -595,7 +622,7 @@ function createCharacter(bodyColor = 0x3a6aaa, skinColor = 0xffcc99) {
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.15, 0.42), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
     shoe.position.set(side * 0.22, -0.2, 0.08); g.add(shoe);
   }
-  g.userData = { walkPhase: 0, parts: { arms, legs, torso, head, hair }, pose: 'stand' };
+  g.userData = { walkPhase: 0, parts: { arms, legs, torso, head, hair }, pose: 'stand', waveTimer: 0 };
   return g;
 }
 function setCharacterPose(character, pose) {
@@ -634,7 +661,6 @@ function makeNameSprite(text) {
   return sprite;
 }
 
-/* МАШИНА */
 function createCar(color = 0xcc3333) {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 });
@@ -689,6 +715,7 @@ const game = {
     tension: 50, zoneStart: 35, zoneEnd: 65,
     progress: 0, reeling: false, reelHold: false,
     fishDir: 1, reelStartTime: 0,
+    _timeout: null, _nextFlip: 0, _rodBonus: 1,
   },
   remoteAnims: [],
   started: false, isHost: false,
@@ -700,12 +727,11 @@ const game = {
   baitLevel: 1,
   hasTicket: false,
   shopOpen: false,
+  waveTimer: 0,
 };
 
 let travelState = null;
 const keys = {};
-
-/* ЭКРАНЫ */
 const loginScreen = document.getElementById('loginScreen');
 const lobbyScreen = document.getElementById('lobbyScreen');
 const hud = document.getElementById('hud');
@@ -752,7 +778,6 @@ startBtn.onclick = () => {
   startGameLocal();
 };
 
-/* SUPABASE */
 async function connectRoom(code) {
   game.roomId = code;
   const channel = supabase.channel('lake-' + code, {
@@ -762,6 +787,7 @@ async function connectRoom(code) {
   channel.on('broadcast', { event: 'state' }, (p) => handleRemoteState(p.payload));
   channel.on('broadcast', { event: 'event' }, (p) => handleRemoteEvent(p.payload));
   channel.on('broadcast', { event: 'record' }, (p) => handleRecordUpdate(p.payload));
+  channel.on('broadcast', { event: 'emote' }, (p) => handleEmote(p.payload));
   channel.on('presence', { event: 'sync' }, () => {
     const stateNow = channel.presenceState();
     const ids = Object.keys(stateNow);
@@ -853,6 +879,18 @@ function handleRemoteEvent(e) {
     if (e.weight > (game.recordWeight || 0)) setRecord(e.name, e.weight, e.color, e.type);
   }
   else if (e.type === 'reelStart') spawnRemoteReelAnim(e);
+  else if (e.type === 'gift') {
+    // кто-то подарил монеты
+    if (e.to === game.myId) {
+      game.coins += e.amount;
+      document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
+      showCatchPopup('Подарок!', '+' + e.amount + ' 💰 от ' + e.fromName, '🎁');
+    }
+  }
+  else if (e.type === 'travelStart') {
+    // кто-то уезжает на машине — показать анимацию
+    spawnRemoteCarTravel(e);
+  }
 }
 function handleRecordUpdate(r) { setRecord(r.name, r.weight, r.color, r.type); }
 function setRecord(name, weight, color, type) {
@@ -866,6 +904,7 @@ function startGameLocal() {
   game.started = true;
   lobbyScreen.classList.add('hide');
   hud.style.display = 'flex';
+  document.getElementById('emoteBar').style.display = 'flex';
   document.getElementById('nameHud').textContent = game.myName;
   document.getElementById('roomHud').textContent = '#' + game.roomId;
   document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
@@ -883,6 +922,11 @@ window.addEventListener('keydown', e => {
     if (k === 'e') toggleMode();
     if (k === 'f') onFishKeyDown();
     if (k === 'b') toggleShop();
+    if (k === 'q') doEmote('wave');
+    if (k === '1') doEmote('hello');
+    if (k === '2') doEmote('bite');
+    if (k === '3') doEmote('help');
+    if (k === 'g') doGift();
   }
   keys[k] = true;
 });
@@ -892,53 +936,78 @@ window.addEventListener('keyup', e => {
   if (k === 'f') onFishKeyUp();
 });
 
-function toggleMode() {
+/* ЭМОЦИИ */
+function doEmote(type) {
   if (!game.started || travelState) return;
-  if (game.mode === 'walk') {
-    const dx = myCharacter.position.x - myBoat.position.x;
-    const dz = myCharacter.position.z - myBoat.position.z;
-    if (Math.hypot(dx, dz) < 10) {
-      game.mode = 'boat';
-      setCharacterPose(myCharacter, 'sit');
-      myCharacter.visible = true;
-      updateHUD();
-    }
-  } else {
-    const landPos = findNearestLand(myBoat.position.x, myBoat.position.z);
-    if (landPos) {
-      game.mode = 'walk';
-      setCharacterPose(myCharacter, 'stand');
-      myCharacter.position.set(landPos.x, WORLD.shoreHeight, landPos.z);
-      myCharacter.visible = true;
-      updateHUD();
-    }
-  }
+  // локальная анимация
+  if (type === 'wave') game.waveTimer = 2.0;
+  // всплывающий эмодзи у себя
+  showEmoteBubble(myCharacter, type);
+  // отправить всем
+  sendEmote({ type, player: game.myId, name: game.myName });
 }
-function findNearestLand(x, z) {
-  const candidates = [];
-  const dN = Math.abs(z + LAKE_HALF);
-  const dS = Math.abs(z - LAKE_HALF);
-  const dW = Math.abs(x + LAKE_HALF);
-  const dE = Math.abs(x - LAKE_HALF);
-  const min = Math.min(dN, dS, dW, dE);
-  if (min === dN) candidates.push({ x, z: -LAKE_HALF - 6 });
-  if (min === dS) candidates.push({ x, z: LAKE_HALF + 6 });
-  if (min === dW) candidates.push({ x: -LAKE_HALF - 6, z });
-  if (min === dE) candidates.push({ x: LAKE_HALF + 6, z });
-  for (const isl of islands) {
-    if (Math.hypot(x - isl.x, z - isl.z) < isl.radius + 12) {
-      candidates.push({ x: isl.x + isl.radius * 0.7, z: isl.z });
-    }
+function handleEmote(e) {
+  if (e.player === game.myId) return;
+  const p = game.players[e.player];
+  if (!p) return;
+  if (e.type === 'wave') p.character.userData.waveTimer = 2.0;
+  showEmoteBubble(p.character, e.type);
+}
+function showEmoteBubble(character, type) {
+  const icons = { wave: '👋', hello: '💬', bite: '🐟', help: '🆘', gift: '🎁' };
+  const emoji = icons[type] || '💬';
+  // показать над персонажем (проекция в экран)
+  const pos = new THREE.Vector3();
+  character.getWorldPosition(pos);
+  pos.y += 4;
+  const screenPos = pos.clone().project(camera);
+  const x = (screenPos.x * 0.5 + 0.5) * innerWidth;
+  const y = (-screenPos.y * 0.5 + 0.5) * innerHeight;
+  const el = document.createElement('div');
+  el.className = 'emote-bubble';
+  el.textContent = emoji;
+  el.style.left = (x - 16) + 'px';
+  el.style.top = (y - 16) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+function sendEmote(e) {
+  if (!game.channel) return;
+  game.channel.send({ type: 'broadcast', event: 'emote', payload: e });
+}
+
+/* ПОДАРОК */
+function doGift() {
+  if (!game.started || travelState) return;
+  if (game.coins < 10) {
+    showCatchPopup('Мало монет', 'Нужно 10 💰 для подарка', '');
+    return;
   }
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
-  return candidates[0];
+  // найти ближайшего игрока
+  let nearest = null, minDist = 20;
+  for (const id in game.players) {
+    const p = game.players[id];
+    const d = Math.hypot(p.x - myCharacter.position.x, p.z - myCharacter.position.z);
+    if (d < minDist) { minDist = d; nearest = { id, p }; }
+  }
+  if (!nearest) {
+    showCatchPopup('Никого рядом', 'Подойди ближе к игроку', '');
+    return;
+  }
+  game.coins -= 10;
+  document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
+  sendEvent({ type: 'gift', to: nearest.id, fromName: game.myName, amount: 10 });
+  showCatchPopup('Подарок отправлен', nearest.p.name + ' получил 10 💰', '🎁');
+  showEmoteBubble(nearest.p.character, 'gift');
 }
 
 /* РЫБАЛКА */
 function onFishKeyDown() {
   if (!game.started || travelState) return;
   const f = game.fishing;
+  if (f.state === 'reeling' && !document.getElementById('reelUI').classList.contains('show')) {
+    resetFishingState();
+  }
   if (f.state === 'idle') { startCast(); return; }
   if (f.state === 'bite') { beginReelMiniGame(); return; }
   if (f.state === 'reeling') { f.reelHold = true; return; }
@@ -968,8 +1037,16 @@ function startCast() {
 function cancelFishing() {
   const f = game.fishing;
   if (f.bobber) scene.remove(f.bobber);
-  f.active = false; f.state = 'idle'; f.bobber = null; f.fish = null;
+  resetFishingState();
   updateHUD();
+}
+function resetFishingState() {
+  const f = game.fishing;
+  f.active = false; f.state = 'idle'; f.reeling = false; f.reelHold = false;
+  f.bobber = null; f.fish = null;
+  f.tension = 50; f.progress = 0;
+  f._timeout = null; f._nextFlip = 0; f._rodBonus = 1; f.reelStartTime = 0; f.fishDir = 1;
+  document.getElementById('reelUI').classList.remove('show');
 }
 function beginReelMiniGame() {
   const f = game.fishing;
@@ -1007,9 +1084,15 @@ function updateReelUI() {
 function finishReelSuccess() {
   const f = game.fishing;
   const fish = f.fish;
-  document.getElementById('reelUI').classList.remove('show');
+  const bobberPos = f.bobber ? f.bobber.position.clone() : new THREE.Vector3(myBoat.position.x, WORLD.waterLevel, myBoat.position.z);
+  // анимация вылета рыбы
+  const fishModel = createFishModel(fish, 1.2);
+  fishModel.position.copy(bobberPos);
+  scene.add(fishModel);
+  const endPos = new THREE.Vector3(myBoat.position.x, WORLD.waterLevel + 2.5, myBoat.position.z);
+  game.remoteAnims.push({ fishModel, startPos: bobberPos.clone(), endPos, t: 0, duration: 1.5 });
   if (f.bobber) scene.remove(f.bobber);
-  f.active = false; f.state = 'idle'; f.reeling = false; f.bobber = null;
+  resetFishingState();
   game.myScore = (game.myScore || 0) + 1;
   const money = Math.round(fish.weight * fish.pricePerKg);
   game.coins += money;
@@ -1020,15 +1103,12 @@ function finishReelSuccess() {
     sendRecord();
   }
   sendEvent({ type: 'catch', name: game.myName, weight: fish.weight, color: fish.color, type: fish });
-  f.fish = null;
   updateHUD();
 }
 function finishReelFail(reason) {
   const f = game.fishing;
-  document.getElementById('reelUI').classList.remove('show');
   if (f.bobber) scene.remove(f.bobber);
-  f.active = false; f.state = 'idle'; f.reeling = false; f.bobber = null;
-  f.fish = null;
+  resetFishingState();
   showCatchPopup('Сорвалась!', reason || 'Рыба ушла', '');
   updateHUD();
 }
@@ -1059,6 +1139,7 @@ function updateFishing(dt) {
     }
   }
   else if (f.state === 'reeling') {
+    if (!f.fish || !f.fish.difficulty) { resetFishingState(); return; }
     const d = f.fish.difficulty;
     const elapsed = clock.elapsedTime - f.reelStartTime;
     if (!f._nextFlip || clock.elapsedTime > f._nextFlip) {
@@ -1129,10 +1210,7 @@ function toggleShop() {
   if (game.shopOpen) updateShopUI();
 }
 document.getElementById('shopBtn').addEventListener('click', toggleShop);
-document.getElementById('shopBtn').addEventListener('touchstart', e => {
-  e.preventDefault();
-  toggleShop();
-}, { passive: false });
+document.getElementById('shopBtn').addEventListener('touchstart', e => { e.preventDefault(); toggleShop(); }, { passive: false });
 document.getElementById('closeShopBtn').onclick = () => { game.shopOpen = false; shopUI.classList.remove('show'); };
 
 function buyUpgrade(key) {
@@ -1190,6 +1268,9 @@ function updateShopUI() {
 /* ПОЕЗДКА НА МАШИНЕ */
 function startCarTravel() {
   if (travelState) return;
+  // разослать событие, что уезжаем (другие увидят машину)
+  sendEvent({ type: 'travelStart', player: game.myId, name: game.myName, x: myCharacter.position.x, z: myCharacter.position.z });
+  // локальная анимация
   const car = createCar(0xcc3333);
   car.position.set(myCharacter.position.x + 5, WORLD.shoreHeight, myCharacter.position.z);
   car.rotation.y = Math.PI / 2;
@@ -1199,10 +1280,7 @@ function startCarTravel() {
   road.position.set(car.position.x, WORLD.shoreHeight - 0.05, car.position.z);
   scene.add(road);
   for (let i = -90; i < 90; i += 10) {
-    const dash = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.12, 4),
-      new THREE.MeshStandardMaterial({ color: 0xffdd00, emissive: 0xffdd00, emissiveIntensity: 0.3 })
-    );
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 4), new THREE.MeshStandardMaterial({ color: 0xffdd00, emissive: 0xffdd00, emissiveIntensity: 0.3 }));
     dash.position.set(car.position.x, WORLD.shoreHeight, car.position.z + i);
     scene.add(dash);
   }
@@ -1210,16 +1288,27 @@ function startCarTravel() {
   myCharacter.rotation.y = car.rotation.y;
   myCharacter.visible = true;
   setCharacterPose(myCharacter, 'sit');
-  travelState = {
-    car, road,
-    startZ: car.position.z,
-    endZ: car.position.z + 180,
-    t: 0,
-    duration: 6.0,
-  };
+  travelState = { car, road, startZ: car.position.z, endZ: car.position.z + 180, t: 0, duration: 6.0 };
   document.getElementById('hud').style.display = 'none';
   document.getElementById('controls').style.display = 'none';
   document.getElementById('shopBtn').style.display = 'none';
+  document.getElementById('emoteBar').style.display = 'none';
+}
+
+function spawnRemoteCarTravel(e) {
+  // показать машину другого игрока
+  const car = createCar(0xcc3333);
+  car.position.set(e.x + 5, WORLD.shoreHeight, e.z);
+  car.rotation.y = Math.PI / 2;
+  scene.add(car);
+  const p = game.players[e.player];
+  if (p) {
+    p.character.position.set(car.position.x, WORLD.shoreHeight + 1.0, car.position.z);
+    p.character.rotation.y = car.rotation.y;
+    setCharacterPose(p.character, 'sit');
+  }
+  // машина просто стоит, потом исчезнет
+  setTimeout(() => { scene.remove(car); }, 6000);
 }
 
 function updateCarTravel(dt) {
@@ -1242,11 +1331,7 @@ function updateCarTravel(dt) {
     document.body.appendChild(overlay);
     requestAnimationFrame(() => { overlay.style.opacity = '1'; });
     setTimeout(() => {
-      const params = new URLSearchParams({
-        room: game.roomId,
-        name: game.myName,
-        coins: game.coins,
-      });
+      const params = new URLSearchParams({ room: game.roomId, name: game.myName, coins: game.coins });
       location.href = 'index2.html?' + params.toString();
     }, 700);
   }
@@ -1296,6 +1381,21 @@ const fishBtn = document.getElementById('fishBtn');
 fishBtn.addEventListener('touchstart', e => { e.preventDefault(); onFishKeyDown(); }, { passive: false });
 fishBtn.addEventListener('touchend', e => { e.preventDefault(); onFishKeyUp(); }, { passive: false });
 
+/* Кнопки эмоций */
+document.querySelectorAll('#emoteBar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const type = btn.dataset.emote;
+    if (type === 'gift') doGift();
+    else doEmote(type);
+  });
+  btn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const type = btn.dataset.emote;
+    if (type === 'gift') doGift();
+    else doEmote(type);
+  }, { passive: false });
+});
+
 let camTouchId = null, lastCamX = 0, lastCamY = 0;
 renderer.domElement.addEventListener('touchstart', e => {
   if (e.target === renderer.domElement) {
@@ -1324,13 +1424,12 @@ window.addEventListener('mousemove', e => {
   lastMX = e.clientX; lastMY = e.clientY;
 });
 
-/* HUD */
 function updateHUD() {
   const modeText = document.getElementById('modeText');
   const hintText = document.getElementById('hintText');
   if (game.mode === 'walk') {
     modeText.textContent = '🚶 На суше';
-    hintText.textContent = 'WASD · E — лодка · F — удочка · B — порт';
+    hintText.textContent = 'WASD · E — лодка · F — удочка · B — порт · Q — махать';
   } else {
     modeText.textContent = '🛶 В лодке';
     hintText.textContent = 'W/S — вперёд/назад · A/D — поворот · E — выйти · F — удочка';
@@ -1340,20 +1439,34 @@ function updateHUD() {
   else if (game.fishing.state === 'reeling') modeText.textContent = '🐟 Тяни F — держи в зелёной зоне!';
 }
 
-/* ЦИКЛ */
 const clock = new THREE.Clock();
 function update(dt) {
   waterMat.uniforms.uTime.value = clock.elapsedTime;
-  if (travelState) {
-    updateCarTravel(dt);
-    return;
-  }
+  if (travelState) { updateCarTravel(dt); return; }
   if (game.started) {
     if (game.mode === 'walk') updateWalk(dt);
     else updateBoat(dt);
     updateFishing(dt);
     updateCamera(dt);
     sendState();
+    // анимация махания
+    if (game.waveTimer > 0) {
+      game.waveTimer -= dt;
+      const parts = myCharacter.userData.parts;
+      parts.arms[1].upper.rotation.z = Math.sin(clock.elapsedTime * 12) * 0.8;
+    } else {
+      const parts = myCharacter.userData.parts;
+      parts.arms[1].upper.rotation.z = 0;
+    }
+    // махание чужих
+    for (const id in game.players) {
+      const p = game.players[id];
+      if (p.character.userData.waveTimer > 0) {
+        p.character.userData.waveTimer -= dt;
+        const parts = p.character.userData.parts;
+        parts.arms[1].upper.rotation.z = Math.sin(clock.elapsedTime * 12) * 0.8;
+      }
+    }
   } else {
     game.camAngle += dt * 0.1;
     camera.position.set(Math.sin(game.camAngle) * 80, 30, Math.cos(game.camAngle) * 80);
@@ -1384,7 +1497,7 @@ function updateWalk(dt) {
       parts.legs[0].upper.rotation.x = swing;
       parts.legs[1].upper.rotation.x = -swing;
       parts.arms[0].upper.rotation.x = -swing * 0.6;
-      parts.arms[1].upper.rotation.x = swing * 0.6;
+      if (game.waveTimer <= 0) parts.arms[1].upper.rotation.x = swing * 0.6;
     }
   } else {
     const parts = myCharacter.userData.parts;
@@ -1392,7 +1505,7 @@ function updateWalk(dt) {
       parts.legs[0].upper.rotation.x = 0;
       parts.legs[1].upper.rotation.x = 0;
       parts.arms[0].upper.rotation.x = 0;
-      parts.arms[1].upper.rotation.x = 0;
+      if (game.waveTimer <= 0) parts.arms[1].upper.rotation.x = 0;
     }
   }
   const half = WORLD.size * 0.65;
@@ -1459,6 +1572,48 @@ function lerpAngle(a, b, t) {
   while (diff > Math.PI) diff -= Math.PI * 2;
   while (diff < -Math.PI) diff += Math.PI * 2;
   return a + diff * t;
+}
+function toggleMode() {
+  if (!game.started || travelState) return;
+  if (game.mode === 'walk') {
+    const dx = myCharacter.position.x - myBoat.position.x;
+    const dz = myCharacter.position.z - myBoat.position.z;
+    if (Math.hypot(dx, dz) < 10) {
+      game.mode = 'boat';
+      setCharacterPose(myCharacter, 'sit');
+      myCharacter.visible = true;
+      updateHUD();
+    }
+  } else {
+    const landPos = findNearestLand(myBoat.position.x, myBoat.position.z);
+    if (landPos) {
+      game.mode = 'walk';
+      setCharacterPose(myCharacter, 'stand');
+      myCharacter.position.set(landPos.x, WORLD.shoreHeight, landPos.z);
+      myCharacter.visible = true;
+      updateHUD();
+    }
+  }
+}
+function findNearestLand(x, z) {
+  const candidates = [];
+  const dN = Math.abs(z + LAKE_HALF);
+  const dS = Math.abs(z - LAKE_HALF);
+  const dW = Math.abs(x + LAKE_HALF);
+  const dE = Math.abs(x - LAKE_HALF);
+  const min = Math.min(dN, dS, dW, dE);
+  if (min === dN) candidates.push({ x, z: -LAKE_HALF - 6 });
+  if (min === dS) candidates.push({ x, z: LAKE_HALF + 6 });
+  if (min === dW) candidates.push({ x: -LAKE_HALF - 6, z });
+  if (min === dE) candidates.push({ x: LAKE_HALF + 6, z });
+  for (const isl of islands) {
+    if (Math.hypot(x - isl.x, z - isl.z) < isl.radius + 12) {
+      candidates.push({ x: isl.x + isl.radius * 0.7, z: isl.z });
+    }
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  return candidates[0];
 }
 
 window.addEventListener('resize', () => {

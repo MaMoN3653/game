@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
-<title>Северный остров — онлайн рыбалка</title>
+<title>Озеро — онлайн рыбалка</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; overflow:hidden; background:#0a0f1a; font-family:'Segoe UI',system-ui,sans-serif; color:#e0e8ff; }
@@ -17,22 +17,21 @@
     display:flex; gap:16px; align-items:center;
     box-shadow:0 4px 20px rgba(0,0,0,.4);
   }
-  #hud .mode { color:#9fd0ff; font-weight:600; }
+  #hud .mode { color:#7fd4ff; font-weight:600; }
   #hud .hint { color:#8fa0c0; font-size:.8rem; }
   #hud .name { color:#ffd080; font-weight:600; }
-  #hud .room { color:#9fd0ff; font-family:monospace; letter-spacing:2px; }
+  #hud .room { color:#7fd4ff; font-family:monospace; letter-spacing:2px; }
   #hud .coins { color:#ffe14d; font-weight:700; }
-  #hud .loc { color:#a0e0ff; font-weight:600; }
 
   #controls { position:fixed; inset:0; pointer-events:none; z-index:20; }
   #joystick {
     position:absolute; bottom:30px; left:30px; width:130px; height:130px;
     border-radius:50%; background:rgba(30,45,80,.35); border:1px solid #3a4a7a;
-    pointer-events:auto; touch-action:none; display:none;
+    pointer-events:auto; touch-action:none; display:none; z-index:35 !important;
   }
   #joystick .knob {
     position:absolute; width:56px; height:56px; border-radius:50%;
-    background:rgba(100,180,255,.45); border:1px solid #9fd0ff;
+    background:rgba(100,180,255,.45); border:1px solid #7fd4ff;
     left:50%; top:50%; transform:translate(-50%,-50%);
     box-shadow:0 0 18px rgba(100,180,255,.5);
   }
@@ -42,9 +41,10 @@
     align-items:center; justify-content:center;
     font-size:1.2rem; color:#fff; font-weight:700;
     box-shadow:0 0 20px rgba(0,0,0,.4);
+    z-index:40 !important;
   }
   #actionBtn { bottom:50px; right:40px; background:rgba(255,160,80,.35); border:1px solid #ffb060; }
-  #fishBtn { bottom:150px; right:40px; width:72px; height:72px; font-size:1rem; background:rgba(80,200,255,.35); border:1px solid #9fd0ff; }
+  #fishBtn { bottom:150px; right:40px; width:72px; height:72px; font-size:1rem; background:rgba(80,200,255,.35); border:1px solid #7fd4ff; }
   @media (pointer:coarse) { #joystick, #actionBtn, #fishBtn { display:flex; } }
 
   #shopBtn {
@@ -58,9 +58,10 @@
   }
   #shopBtn:hover { transform:scale(1.08); }
 
+  /* Панель эмоций — слева над джойстиком */
   #emoteBar {
-    position:fixed; bottom:130px; left:50%; transform:translateX(-50%);
-    display:flex; gap:8px; z-index:22;
+    position:fixed; bottom:170px; left:24px;
+    display:flex; flex-direction:column; gap:8px; z-index:22;
   }
   #emoteBar button {
     width:48px; height:48px; border-radius:50%;
@@ -70,18 +71,21 @@
     box-shadow:0 0 12px rgba(0,0,0,.4);
     transition:.15s;
   }
-  #emoteBar button:hover { transform:scale(1.1); border-color:#9fd0ff; }
+  #emoteBar button:hover { transform:scale(1.1); border-color:#7fd4ff; }
+
+  /* Во время мини-игры панель эмоций скрывается */
+  body.reeling #emoteBar { display: none !important; }
 
   .overlay {
     position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
     flex-direction:column; gap:16px;
-    background:radial-gradient(circle at 50% 40%, #0c1a2c 0%, #04070e 70%);
+    background:radial-gradient(circle at 50% 40%, #0d1830 0%, #050810 70%);
     z-index:100; text-align:center; padding:20px;
   }
   .overlay.hide { display:none; }
   .overlay h1 {
     font-size:clamp(1.8rem,6vw,2.8rem);
-    background:linear-gradient(90deg,#9fd0ff,#e0f0ff);
+    background:linear-gradient(90deg,#7fd4ff,#ffb060);
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
   .overlay p { color:#8fa0c0; max-width:460px; line-height:1.5; }
@@ -98,35 +102,37 @@
     padding:11px 14px; border-radius:8px; font-size:1rem; text-align:center;
     width:240px; outline:none; letter-spacing:1px;
   }
-  input:focus { border-color:#9fd0ff; box-shadow:0 0 12px rgba(127,212,255,.3); }
-  .room-code-big { font-family:monospace; font-size:2.4rem; color:#9fd0ff; letter-spacing:8px; text-shadow:0 0 20px #9fd0ff; margin:6px 0; }
+  input:focus { border-color:#7fd4ff; box-shadow:0 0 12px rgba(127,212,255,.3); }
+  .room-code-big { font-family:monospace; font-size:2.4rem; color:#7fd4ff; letter-spacing:8px; text-shadow:0 0 20px #7fd4ff; margin:6px 0; }
   .hint { font-size:.82rem; color:#6a7a9a; }
   .room-box { display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:8px; }
   .catch-popup {
     position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0.6);
-    background:rgba(10,20,40,.95); border:2px solid #a0e0ff;
+    background:rgba(10,20,40,.95); border:2px solid #ffd080;
     padding:18px 30px; border-radius:16px; z-index:200;
     text-align:center; opacity:0; pointer-events:none;
     transition:opacity .3s, transform .3s;
-    box-shadow:0 0 40px rgba(160,224,255,.4);
+    box-shadow:0 0 40px rgba(255,200,100,.4);
   }
   .catch-popup.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
-  .catch-popup .fish-name { font-size:1.4rem; color:#a0e0ff; font-weight:700; }
-  .catch-popup .fish-weight { font-size:1.1rem; color:#9fd0ff; margin-top:4px; }
+  .catch-popup .fish-name { font-size:1.4rem; color:#ffd080; font-weight:700; }
+  .catch-popup .fish-weight { font-size:1.1rem; color:#7fd4ff; margin-top:4px; }
   .catch-popup .fish-money { font-size:1rem; color:#ffe14d; margin-top:4px; }
   .players-list { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:6px; max-width:420px; }
   .player-chip { background:rgba(30,50,90,.6); border:1px solid #3a4a7a; padding:5px 12px; border-radius:16px; font-size:.85rem; color:#c0d0f0; }
-  .player-chip.me { border-color:#9fd0ff; color:#9fd0ff; }
+  .player-chip.me { border-color:#7fd4ff; color:#7fd4ff; }
   .waiting { color:#8fa0c0; font-size:.85rem; margin-top:4px; }
 
   #reelUI {
     position:fixed; bottom:180px; left:50%; transform:translateX(-50%);
-    width:min(420px, 90vw); z-index:30; display:none;
+    width:min(420px, 90vw); z-index:45;
+    display:none;
     flex-direction:column; align-items:center; gap:8px;
     background:rgba(8,14,26,.85); border:1px solid #3a4a7a;
     padding:14px 18px; border-radius:14px;
     backdrop-filter:blur(8px);
     box-shadow:0 0 30px rgba(0,0,0,.5);
+    pointer-events:none;
   }
   #reelUI.show { display:flex; }
   #reelUI .label { font-size:.85rem; color:#8fa0c0; }
@@ -154,7 +160,7 @@
   }
   #reelUI .progress {
     height:100%; width:0%; border-radius:5px;
-    background:linear-gradient(90deg,#2a8ad0,#a0e0ff);
+    background:linear-gradient(90deg,#2a8ad0,#7fd4ff);
     transition:width .1s linear;
   }
   #reelUI .hint { font-size:.78rem; color:#6a7a9a; text-align:center; }
@@ -172,7 +178,7 @@
     display:flex; flex-direction:column; gap:14px;
     max-height:90vh; overflow-y:auto;
   }
-  #shopUI h2 { color:#a0e0ff; font-size:1.4rem; text-align:center; }
+  #shopUI h2 { color:#ffd080; font-size:1.4rem; text-align:center; }
   #shopUI .row {
     display:flex; justify-content:space-between; align-items:center;
     padding:10px 14px; background:rgba(20,35,65,.5);
@@ -199,21 +205,35 @@
 
 <!-- ВХОД -->
 <div class="overlay" id="loginScreen">
-  <h1>СЕВЕРНЫЙ ОСТРОВ</h1>
-  <p>Холодное озеро. Введи имя и код комнаты — тот же, что на Южном озере.</p>
+  <h1>ОЗЕРО</h1>
+  <p>Кооперативная рыбалка. Введи имя, создай комнату или войди по ID.</p>
   <input id="nameInput" placeholder="Твоё имя" maxlength="16">
   <div class="room-box">
+    <button class="btn" id="createBtn">Создать комнату</button>
+    <div class="hint">— или —</div>
     <input id="joinInput" placeholder="ID комнаты" maxlength="6">
-    <button class="btn" id="joinBtn">Войти</button>
+    <button class="btn ghost" id="joinBtn">Войти</button>
   </div>
   <div class="hint" id="statusEl">Готов к подключению</div>
+</div>
+
+<!-- ЛОББИ -->
+<div class="overlay hide" id="lobbyScreen">
+  <h1>КОМНАТА СОЗДАНА</h1>
+  <p>Передай код друзьям — они смогут войти даже во время игры:</p>
+  <div class="room-code-big" id="lobbyCode">—</div>
+  <button class="btn ghost" id="copyCodeBtn" style="padding:6px 14px; font-size:.8rem;">📋 Копировать код</button>
+  <p style="margin-top:10px; color:#8fa0c0; font-size:.85rem;">Игроки в комнате:</p>
+  <div class="players-list" id="lobbyPlayers"></div>
+  <div class="waiting" id="lobbyWaiting">Ждём игроков...</div>
+  <button class="btn" id="startBtn" style="margin-top:14px;">Начать игру</button>
+  <div class="hint">Можно играть одному или с друзьями</div>
 </div>
 
 <!-- HUD -->
 <div id="hud" style="display:none">
   <span class="name" id="nameHud">—</span>
   <span class="room" id="roomHud">—</span>
-  <span class="loc">🗺️ Северный остров</span>
   <span class="coins" id="coinsHud">💰 0</span>
   <span class="mode" id="modeText">🚶 На суше</span>
   <span class="hint" id="hintText">WASD · E — лодка · F — удочка</span>
@@ -222,7 +242,7 @@
 <!-- КНОПКА МАГАЗИНА -->
 <div id="shopBtn">⚓</div>
 
-<!-- ПАНЕЛЬ ЭМОЦИЙ -->
+<!-- ПАНЕЛЬ ЭМОЦИЙ (слева над джойстиком) -->
 <div id="emoteBar" style="display:none">
   <button data-emote="wave" title="Махать (Q)">👋</button>
   <button data-emote="hello" title="Привет (1)">💬</button>
@@ -252,7 +272,7 @@
 <!-- МАГАЗИН -->
 <div id="shopUI">
   <div class="panel">
-    <h2>⚓ СЕВЕРНЫЙ ПРИЧАЛ</h2>
+    <h2>⚓ ПОРТОВЫЙ МАГАЗИН</h2>
     <div class="coins-big" id="shopCoins">💰 0 монет</div>
 
     <div class="row">
@@ -281,13 +301,13 @@
 
     <div class="row" id="ticketRow">
       <div>
-        <div class="name">🎫 Билет на Южное озеро</div>
-        <div class="desc">Поездка на машине · возврат в тёплое озеро</div>
+        <div class="name">🎫 Билет на Северный остров</div>
+        <div class="desc">Поездка на машине · новая локация · 7 других рыб</div>
       </div>
       <div class="price" id="ticketPrice">150 💰</div>
     </div>
 
-    <button class="btn" id="useTicketBtn" style="display:none;">🚗 Ехать на Южное озеро</button>
+    <button class="btn" id="useTicketBtn" style="display:none;">🚗 Ехать на Северный остров</button>
     <button class="btn ghost" id="closeShopBtn">Закрыть</button>
   </div>
 </div>
@@ -312,21 +332,20 @@ const LAKE_SIZE = WORLD.size * 0.9;
 const SHORE_SIZE = WORLD.size * 1.4;
 const LAKE_HALF = LAKE_SIZE / 2;
 
-/* РЫБЫ СЕВЕРНОГО ОСТРОВА */
 const FISH_TYPES = [
-  { name: 'Форель',           minW: 0.3, maxW: 2.0,  chance: 30, color: 0x8a6a3a, size: 0.9, shape: 'normal', difficulty: 0.45, pricePerKg: 25 },
-  { name: 'Лосось',           minW: 2.0, maxW: 8.0,  chance: 20, color: 0xd06a4a, size: 1.5, shape: 'long',   difficulty: 0.75, pricePerKg: 35 },
-  { name: 'Налим',            minW: 1.0, maxW: 5.0,  chance: 15, color: 0x4a4a3a, size: 1.3, shape: 'long',   difficulty: 0.7,  pricePerKg: 30 },
-  { name: 'Хариус',           minW: 0.3, maxW: 1.5,  chance: 12, color: 0x6a8a9a, size: 0.8, shape: 'normal', difficulty: 0.5,  pricePerKg: 40 },
-  { name: 'Сиг',              minW: 0.5, maxW: 3.0,  chance: 10, color: 0xa0b0c0, size: 1.1, shape: 'normal', difficulty: 0.6,  pricePerKg: 45 },
-  { name: 'Палтус',           minW: 5.0, maxW: 20.0, chance: 8,  color: 0x3a4a5a, size: 2.0, shape: 'long',   difficulty: 0.95, pricePerKg: 50 },
-  { name: 'Кристальная рыбка',minW: 0.1, maxW: 0.4,  chance: 5,  color: 0xa0e0ff, size: 0.5, shape: 'round',  difficulty: 0.35, pricePerKg: 500 },
+  { name: 'Карась',        minW: 0.1, maxW: 0.6,  chance: 35, color: 0xc8a040, size: 0.6, shape: 'round',  difficulty: 0.35, pricePerKg: 8 },
+  { name: 'Окунь',         minW: 0.2, maxW: 1.2,  chance: 25, color: 0x4a8a5a, size: 0.8, shape: 'normal', difficulty: 0.5,  pricePerKg: 12 },
+  { name: 'Щука',          minW: 1.0, maxW: 5.0,  chance: 15, color: 0x3a6a4a, size: 1.4, shape: 'long',   difficulty: 0.7,  pricePerKg: 18 },
+  { name: 'Карп',          minW: 1.5, maxW: 6.0,  chance: 10, color: 0x8a6a3a, size: 1.3, shape: 'round',  difficulty: 0.65, pricePerKg: 20 },
+  { name: 'Сом',           minW: 3.0, maxW: 12.0, chance: 8,  color: 0x3a3a4a, size: 1.8, shape: 'long',   difficulty: 0.9,  pricePerKg: 30 },
+  { name: 'Судак',         minW: 0.8, maxW: 3.5,  chance: 5,  color: 0x6a7a8a, size: 1.2, shape: 'normal', difficulty: 0.6,  pricePerKg: 25 },
+  { name: 'Золотая рыбка', minW: 0.1, maxW: 0.4,  chance: 2,  color: 0xffd040, size: 0.5, shape: 'round',  difficulty: 0.3,  pricePerKg: 200 },
 ];
 
-/* СЦЕНА — холодная палитра */
+/* СЦЕНА */
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x16283a);
-scene.fog = new THREE.FogExp2(0x16283a, 0.003);
+scene.background = new THREE.Color(0x1a2844);
+scene.fog = new THREE.FogExp2(0x1a2844, 0.0025);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
 camera.position.set(0, 12, 20);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -335,19 +354,19 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.1;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xa0c8ff, 0x1a2a3a, 0.9));
-const sun = new THREE.DirectionalLight(0xa0c8ff, 1.8);
-sun.position.set(-100, 90, 50);
+scene.add(new THREE.HemisphereLight(0xffd0a0, 0x203050, 0.8));
+const sun = new THREE.DirectionalLight(0xffb060, 2.2);
+sun.position.set(-120, 80, 60);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -200; sun.shadow.camera.right = 200;
 sun.shadow.camera.top = 200; sun.shadow.camera.bottom = -200;
 sun.shadow.camera.far = 500;
 scene.add(sun);
-scene.add(new THREE.AmbientLight(0x30405a, 0.7));
+scene.add(new THREE.AmbientLight(0x404a70, 0.6));
 
 /* ВОДА */
 const waterGeo = new THREE.PlaneGeometry(SHORE_SIZE * 1.5, SHORE_SIZE * 1.5, 96, 96);
@@ -355,10 +374,10 @@ waterGeo.rotateX(-Math.PI / 2);
 const waterMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 },
-    uColorDeep: { value: new THREE.Color(0x0a2030) },
-    uColorShallow: { value: new THREE.Color(0x1a4a5a) },
-    uSunDir: { value: new THREE.Vector3(-0.6, 0.6, 0.3).normalize() },
-    uSunColor: { value: new THREE.Color(0xa0d0ff) },
+    uColorDeep: { value: new THREE.Color(0x0a2a4a) },
+    uColorShallow: { value: new THREE.Color(0x1a5a7a) },
+    uSunDir: { value: new THREE.Vector3(-0.7, 0.5, 0.3).normalize() },
+    uSunColor: { value: new THREE.Color(0xffd0a0) },
   },
   vertexShader: `uniform float uTime; varying vec3 vWorldPos; varying vec3 vNormal;
     float wave(vec2 p, float t){ return sin(p.x*0.08+t*0.9)*0.35 + sin(p.y*0.11-t*0.7)*0.25 + sin((p.x+p.y)*0.06+t*1.1)*0.18 + sin((p.x-p.y)*0.09-t*0.8)*0.12; }
@@ -380,9 +399,8 @@ const water = new THREE.Mesh(waterGeo, waterMat);
 water.position.y = WORLD.waterLevel;
 scene.add(water);
 
-/* ЗЕМЛЯ — холодные тона */
-const grassMat = new THREE.MeshStandardMaterial({ color: 0x4a6a5a, roughness: 0.95 });
-const sandMat = new THREE.MeshStandardMaterial({ color: 0x9ab0c0, roughness: 0.95 });
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x5a7a4a, roughness: 0.9 });
+const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2a878, roughness: 0.95 });
 function addShoreStrip(x, z, w, h) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, WORLD.shoreHeight, h), grassMat);
   m.position.set(x, WORLD.shoreHeight / 2 - 0.2, z);
@@ -404,24 +422,19 @@ addSandStrip(0, (LAKE_HALF + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
 addSandStrip(-(LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
 addSandStrip((LAKE_HALF + sandW / 2), 0, sandW, LAKE_SIZE);
 
-/* ЛЕДЯНЫЕ ОСТРОВА */
 const islands = [];
 function createIsland(x, z, radius) {
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0x8ab0c0, roughness: 0.6, metalness: 0.1 });
   const geo = new THREE.CylinderGeometry(radius, radius * 1.15, WORLD.shoreHeight, 24, 3);
-  const mesh = new THREE.Mesh(geo, iceMat);
+  const mesh = new THREE.Mesh(geo, grassMat);
   mesh.position.set(x, WORLD.shoreHeight / 2 - 0.3, z);
   mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh);
   islands.push({ x, z, radius });
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = radius * (0.85 + Math.random() * 0.1);
-    const icicle = new THREE.Mesh(
-      new THREE.ConeGeometry(0.4, 2 + Math.random() * 2, 5),
-      new THREE.MeshStandardMaterial({ color: 0xc0e0f0, roughness: 0.3, metalness: 0.2 })
-    );
-    icicle.position.set(x + Math.cos(a) * r, WORLD.shoreHeight + 1.5, z + Math.sin(a) * r);
-    icicle.castShadow = true; scene.add(icicle);
+    const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 2 + Math.random() * 1.5, 5), new THREE.MeshStandardMaterial({ color: 0x8a9a4a, roughness: 1 }));
+    reed.position.set(x + Math.cos(a) * r, WORLD.shoreHeight + 0.8, z + Math.sin(a) * r);
+    reed.castShadow = true; scene.add(reed);
   }
 }
 createIsland(-60, -40, 22);
@@ -430,23 +443,28 @@ createIsland(-80, 80, 18);
 createIsland(90, -70, 24);
 createIsland(0, 0, 15);
 
-/* ЁЛКИ */
-const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 });
-const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a5a4a, roughness: 0.9 });
-const snowMat = new THREE.MeshStandardMaterial({ color: 0xd0e8f0, roughness: 0.8 });
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 1 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a6a2a, roughness: 0.9 });
+const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3a7a3a, roughness: 0.9 });
 function createTree(x, z) {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 4, 6), trunkMat);
-  trunk.position.y = 2; trunk.castShadow = true; g.add(trunk);
-  for (let i = 0; i < 3; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.5 - i * 0.5, 2.2, 7), leafMat);
-    cone.position.y = 4 + i * 1.6; cone.castShadow = true; g.add(cone);
-    const snow = new THREE.Mesh(new THREE.ConeGeometry(2.4 - i * 0.5, 0.4, 7), snowMat);
-    snow.position.y = 5 + i * 1.6; g.add(snow);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 6, 7), trunkMat);
+  trunk.position.y = 3; trunk.castShadow = true; g.add(trunk);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.random() * 0.5;
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.5, 5), trunkMat);
+    branch.position.set(Math.cos(a) * 1.2, 4.5, Math.sin(a) * 1.2);
+    branch.rotation.z = Math.cos(a) * 0.7; branch.rotation.x = -Math.sin(a) * 0.7;
+    branch.castShadow = true; g.add(branch);
+  }
+  const crownPositions = [[0,7,0,3.2],[2,6.5,0.5,2.5],[-2,6.5,-0.5,2.5],[0.5,8.5,1.5,2.2],[-1,8,-1.5,2.2],[1.5,7.5,-1.5,2.3]];
+  for (const [px, py, pz, r] of crownPositions) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), Math.random() > 0.5 ? leafMat : leafMat2);
+    leaf.position.set(px, py, pz); leaf.castShadow = true; g.add(leaf);
   }
   g.position.set(x, WORLD.shoreHeight - 0.2, z); scene.add(g);
 }
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 34; i++) {
   const side = Math.floor(Math.random() * 4);
   const off = 12 + Math.random() * 35;
   const along = (Math.random() - 0.5) * LAKE_SIZE;
@@ -458,8 +476,7 @@ for (let i = 0; i < 30; i++) {
   createTree(x, z);
 }
 
-/* ПРИЧАЛ */
-const dockMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.9 });
+const dockMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
 const dockX = LAKE_HALF - 2;
 const dock = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 20), dockMat);
 dock.position.set(dockX, WORLD.shoreHeight * 0.6, 0);
@@ -472,7 +489,6 @@ for (let i = -2; i <= 2; i++) {
   }
 }
 
-/* 3D-РЫБА */
 function createFishModel(type, scale = 1) {
   const g = new THREE.Group();
   const color = type.color;
@@ -505,14 +521,13 @@ function createFishModel(type, scale = 1) {
   return g;
 }
 
-/* СТЕНД */
 const RECORD_STAND = { x: LAKE_HALF + 15, z: -25, fishMesh: null, labelMesh: null, labelCanvas: null };
 function createRecordStand() {
   const group = new THREE.Group();
   group.position.set(RECORD_STAND.x, WORLD.shoreHeight, RECORD_STAND.z);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.8 }));
+  const base = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.8 }));
   base.position.y = 0.6; base.castShadow = true; base.receiveShadow = true; group.add(base);
-  const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4, 0.8), new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.7 }));
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4, 0.8), new THREE.MeshStandardMaterial({ color: 0x5a5a6a, roughness: 0.7 }));
   pillar.position.y = 3.2; pillar.castShadow = true; group.add(pillar);
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 256;
@@ -527,11 +542,11 @@ function createRecordStand() {
 function updateRecordLabel(name, weight, color, type = null) {
   const canvas = RECORD_STAND.labelCanvas; if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(10, 18, 30, 0.95)'; ctx.fillRect(0, 0, 512, 256);
-  ctx.strokeStyle = '#a0e0ff'; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 244);
-  ctx.fillStyle = '#a0e0ff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('РЕКОРД СЕВЕРА', 256, 60);
-  ctx.fillStyle = '#9fd0ff'; ctx.font = 'bold 48px sans-serif'; ctx.fillText(name, 256, 130);
+  ctx.fillStyle = 'rgba(10, 18, 34, 0.95)'; ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#ffd080'; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 244);
+  ctx.fillStyle = '#ffd080'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('РЕКОРД ОЗЕРА', 256, 60);
+  ctx.fillStyle = '#7fd4ff'; ctx.font = 'bold 48px sans-serif'; ctx.fillText(name, 256, 130);
   ctx.fillStyle = '#e0e8ff'; ctx.font = '36px sans-serif'; ctx.fillText(weight, 256, 190);
   RECORD_STAND.labelMesh.material.map.needsUpdate = true;
   if (RECORD_STAND.fishMesh) { RECORD_STAND.group.remove(RECORD_STAND.fishMesh); RECORD_STAND.fishMesh = null; }
@@ -543,11 +558,10 @@ function updateRecordLabel(name, weight, color, type = null) {
 }
 createRecordStand();
 
-/* ЛОДКА */
-function createBoat(color = 0x5a4a3a) {
+function createBoat(color = 0x8a5a2a) {
   const g = new THREE.Group();
   const hullMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
-  const hullDark = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.8 });
+  const hullDark = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.8 });
   const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.6, 7.0), hullMat);
   hull.position.y = 0.4; hull.castShadow = true; g.add(hull);
   for (const side of [-1, 1]) {
@@ -561,12 +575,12 @@ function createBoat(color = 0x5a4a3a) {
   const nose = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.8, 4), hullMat);
   nose.rotation.x = -Math.PI / 2; nose.rotation.y = Math.PI / 4;
   nose.position.set(0, 0.4, 4.7); nose.castShadow = true; g.add(nose);
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a });
   const seat1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.6), seatMat);
   seat1.position.set(0, 0.85, -1.5); g.add(seat1);
   const seat2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.6), seatMat);
   seat2.position.set(0, 0.85, 1.5); g.add(seat2);
-  const oarMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+  const oarMat = new THREE.MeshStandardMaterial({ color: 0x4a3020 });
   for (const side of [-1, 1]) {
     const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.5, 5), oarMat);
     oar.rotation.z = side * 0.4; oar.position.set(side * 2.0, 1.3, -0.5); g.add(oar);
@@ -576,13 +590,12 @@ function createBoat(color = 0x5a4a3a) {
   return g;
 }
 
-/* ПЕРСОНАЖ */
-function createCharacter(bodyColor = 0x4a6a9a, skinColor = 0xffcc99) {
+function createCharacter(bodyColor = 0x3a6aaa, skinColor = 0xffcc99) {
   const g = new THREE.Group();
   const shirtMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.85 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2a3a5a, roughness: 0.85 });
   const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.7 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3a2010, roughness: 0.9 });
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 1.2, 10), shirtMat);
   torso.position.y = 1.2; torso.castShadow = true; g.add(torso);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.2, 8), skinMat);
@@ -654,8 +667,7 @@ function makeNameSprite(text) {
   return sprite;
 }
 
-/* МАШИНА — синяя */
-function createCar(color = 0x3366cc) {
+function createCar(color = 0xcc3333) {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 });
@@ -684,10 +696,10 @@ function createCar(color = 0x3366cc) {
   return g;
 }
 
-const myBoat = createBoat(0x5a4a3a);
+const myBoat = createBoat(0x8a5a2a);
 myBoat.position.set(dockX - 8, WORLD.waterLevel, 0);
 scene.add(myBoat);
-const myCharacter = createCharacter(0x4a6a9a);
+const myCharacter = createCharacter(0x3a6aaa);
 myCharacter.position.set(dockX + 2, WORLD.shoreHeight, 4);
 scene.add(myCharacter);
 let myNameSprite = makeNameSprite('Игрок');
@@ -727,13 +739,17 @@ const game = {
 let travelState = null;
 const keys = {};
 const loginScreen = document.getElementById('loginScreen');
+const lobbyScreen = document.getElementById('lobbyScreen');
 const hud = document.getElementById('hud');
 const nameInput = document.getElementById('nameInput');
 const joinInput = document.getElementById('joinInput');
 const statusEl = document.getElementById('statusEl');
+const lobbyCode = document.getElementById('lobbyCode');
+const lobbyPlayers = document.getElementById('lobbyPlayers');
+const lobbyWaiting = document.getElementById('lobbyWaiting');
+const startBtn = document.getElementById('startBtn');
 const shopUI = document.getElementById('shopUI');
 
-/* URL-параметры */
 const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('room')) {
   nameInput.value = urlParams.get('name') || 'Игрок';
@@ -742,13 +758,30 @@ if (urlParams.get('room')) {
   setTimeout(() => document.getElementById('joinBtn').click(), 200);
 }
 
-/* ВХОД (только по коду комнаты) */
+document.getElementById('createBtn').onclick = async () => {
+  const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
+  game.myName = name; game.isHost = true;
+  const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+  await connectRoom(code);
+};
 document.getElementById('joinBtn').onclick = async () => {
   const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
-  game.myName = name;
+  game.myName = name; game.isHost = false;
   const code = (joinInput.value || '').trim().toUpperCase();
   if (!code) { statusEl.textContent = 'Введи ID комнаты'; return; }
   await connectRoom(code);
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(lobbyCode.textContent).then(() => {
+    const btn = document.getElementById('copyCodeBtn');
+    const old = btn.textContent;
+    btn.textContent = '✓ Скопировано';
+    setTimeout(() => btn.textContent = old, 1500);
+  });
+};
+startBtn.onclick = () => {
+  sendEvent({ type: 'start' });
+  startGameLocal();
 };
 
 async function connectRoom(code) {
@@ -764,6 +797,7 @@ async function connectRoom(code) {
   channel.on('presence', { event: 'sync' }, () => {
     const stateNow = channel.presenceState();
     const ids = Object.keys(stateNow);
+    updateLobbyPlayers(ids, stateNow);
     for (const id of ids) {
       if (id !== game.myId) {
         const meta = stateNow[id][0];
@@ -773,21 +807,40 @@ async function connectRoom(code) {
     for (const id of Object.keys(game.players)) {
       if (!ids.includes(id)) removeRemotePlayer(id);
     }
+    if (game.isHost) {
+      startBtn.disabled = false;
+      lobbyWaiting.textContent = ids.length < 2
+        ? 'Можно начать одному или подождать друзей'
+        : `В комнате: ${ids.length}. Можно начинать!`;
+      if (game.started && ids.length >= 2) sendEvent({ type: 'start' });
+    } else {
+      lobbyWaiting.textContent = `В комнате: ${ids.length}. Ждём хоста...`;
+    }
   });
   await channel.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') {
       await channel.track({ name: game.myName });
       loginScreen.classList.add('hide');
-      startGameLocal();
+      lobbyCode.textContent = code;
+      lobbyScreen.classList.remove('hide');
     }
   });
 }
+function updateLobbyPlayers(ids, stateNow) {
+  lobbyPlayers.innerHTML = '';
+  for (const id of ids) {
+    const meta = stateNow[id][0];
+    const chip = document.createElement('div');
+    chip.className = 'player-chip' + (id === game.myId ? ' me' : '');
+    chip.textContent = (meta && meta.name) || 'Игрок';
+    lobbyPlayers.appendChild(chip);
+  }
+}
 
-/* МУЛЬТИПЛЕЕР */
 function spawnRemotePlayer(id, name) {
-  const boat = createBoat(0x6a4a3a);
+  const boat = createBoat(0x8a4a4a);
   boat.position.set(dockX - 15, WORLD.waterLevel, 8); scene.add(boat);
-  const character = createCharacter(0x6a4a9a);
+  const character = createCharacter(0xaa4a6a);
   character.position.set(dockX + 5, WORLD.shoreHeight, -5); scene.add(character);
   const nameSprite = makeNameSprite(name);
   nameSprite.position.y = 3.2; character.add(nameSprite);
@@ -851,6 +904,7 @@ function setRecord(name, weight, color, type) {
 function startGameLocal() {
   if (game.started) return;
   game.started = true;
+  lobbyScreen.classList.add('hide');
   hud.style.display = 'flex';
   document.getElementById('emoteBar').style.display = 'flex';
   document.getElementById('nameHud').textContent = game.myName;
@@ -944,9 +998,14 @@ function onFishKeyDown() {
   if (f.state === 'reeling') { f.reelHold = true; return; }
   if (f.state === 'waiting') { cancelFishing(); return; }
 }
-function onFishKeyUp() { if (game.fishing.state === 'reeling') game.fishing.reelHold = false; }
+function onFishKeyUp() {
+  if (game.fishing.state === 'reeling') game.fishing.reelHold = false;
+}
 function startCast() {
-  if (game.mode !== 'boat') { showCatchPopup('Нужно быть в лодке', 'Сядь в лодку (E)', ''); return; }
+  if (game.mode !== 'boat') {
+    showCatchPopup('Нужно быть в лодке', 'Сядь в лодку (E)', '');
+    return;
+  }
   const f = game.fishing;
   f.active = true; f.state = 'waiting';
   f.timer = 2 + Math.random() * 4;
@@ -973,6 +1032,7 @@ function resetFishingState() {
   f.tension = 50; f.progress = 0;
   f._timeout = null; f._nextFlip = 0; f._rodBonus = 1; f.reelStartTime = 0; f.fishDir = 1;
   document.getElementById('reelUI').classList.remove('show');
+  document.body.classList.remove('reeling');
 }
 function beginReelMiniGame() {
   const f = game.fishing;
@@ -990,6 +1050,7 @@ function beginReelMiniGame() {
   f._rodBonus = rodBonus;
   const ui = document.getElementById('reelUI');
   ui.classList.add('show');
+  document.body.classList.add('reeling');
   document.getElementById('tensionZone').style.left = f.zoneStart + '%';
   document.getElementById('tensionZone').style.width = (f.zoneEnd - f.zoneStart) + '%';
   document.getElementById('reelLabel').textContent = 'Натяжение лески — ' + fish.name;
@@ -1159,7 +1220,7 @@ document.getElementById('ticketPrice').onclick = () => {
   game.hasTicket = true;
   document.getElementById('coinsHud').textContent = '💰 ' + game.coins;
   updateShopUI();
-  showCatchPopup('Билет куплен!', 'Теперь можно ехать домой', '🎫');
+  showCatchPopup('Билет куплен!', 'Теперь можно ехать', '🎫');
 };
 
 document.getElementById('useTicketBtn').onclick = () => {
@@ -1190,11 +1251,11 @@ function updateShopUI() {
   }
 }
 
-/* ПОЕЗДКА НА МАШИНЕ — обратно на Южное озеро */
+/* ПОЕЗДКА НА МАШИНЕ */
 function startCarTravel() {
   if (travelState) return;
   sendEvent({ type: 'travelStart', player: game.myId, name: game.myName, x: myCharacter.position.x, z: myCharacter.position.z });
-  const car = createCar(0x3366cc);  // синяя машина
+  const car = createCar(0xcc3333);
   car.position.set(myCharacter.position.x + 5, WORLD.shoreHeight, myCharacter.position.z);
   car.rotation.y = Math.PI / 2;
   scene.add(car);
@@ -1219,7 +1280,7 @@ function startCarTravel() {
 }
 
 function spawnRemoteCarTravel(e) {
-  const car = createCar(0x3366cc);
+  const car = createCar(0xcc3333);
   car.position.set(e.x + 5, WORLD.shoreHeight, e.z);
   car.rotation.y = Math.PI / 2;
   scene.add(car);
@@ -1253,7 +1314,7 @@ function updateCarTravel(dt) {
     requestAnimationFrame(() => { overlay.style.opacity = '1'; });
     setTimeout(() => {
       const params = new URLSearchParams({ room: game.roomId, name: game.myName, coins: game.coins });
-      location.href = 'index.html?' + params.toString();
+      location.href = 'index2.html?' + params.toString();
     }, 700);
   }
 }

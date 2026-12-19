@@ -2,864 +2,1182 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>MATRIX ARENA 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Озеро — онлайн рыбалка</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { height:100%; overflow:hidden; background:#05060a; font-family:'Segoe UI',system-ui,sans-serif; color:#d8e0ff; }
+  html,body { height:100%; overflow:hidden; background:#0a0f1a; font-family:'Segoe UI',system-ui,sans-serif; color:#e0e8ff; }
   canvas { display:block; width:100%; height:100%; }
 
-  .hud {
-    position:fixed; top:12px; left:50%; transform:translateX(-50%);
-    display:flex; gap:16px; align-items:center;
-    background:rgba(10,14,28,.8); border:1px solid #2a3358;
+  #hud {
+    position:fixed; top:14px; left:50%; transform:translateX(-50%);
+    background:rgba(8,14,26,.78); border:1px solid #2a3a5a;
     padding:8px 18px; border-radius:12px; font-size:.9rem;
     backdrop-filter:blur(8px); z-index:10; pointer-events:none;
-    box-shadow:0 0 24px rgba(80,100,255,.15);
+    display:flex; gap:16px; align-items:center;
+    box-shadow:0 4px 20px rgba(0,0,0,.4);
   }
-  .hud .score { font-weight:700; font-size:1.15rem; }
-  .hud .p1 { color:#00e5ff; }
-  .hud .p2 { color:#ff4dd2; }
-  .hud .sep { color:#3a4680; }
+  #hud .mode { color:#7fd4ff; font-weight:600; }
+  #hud .hint { color:#8fa0c0; font-size:.8rem; }
+  #hud .name { color:#ffd080; font-weight:600; }
 
-  #menu, #endScreen {
-    position:fixed; inset:0; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:14px;
-    background:radial-gradient(circle at 50% 40%, #0d1226 0%, #03050c 70%);
-    z-index:50; text-align:center; padding:20px;
-  }
-  #endScreen { display:none; }
-  #menu h1, #endScreen h2 {
-    font-size:clamp(1.8rem,7vw,3rem); letter-spacing:2px;
-    background:linear-gradient(90deg,#6a5cff,#00e5ff,#ff4dd2);
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-    text-shadow:0 0 40px rgba(0,180,255,.3);
-  }
-  #menu p, #endScreen p { color:#8fa0ff; max-width:480px; line-height:1.5; }
-  .btn {
-    background:linear-gradient(135deg,#4b3dff,#00b3ff); border:none; color:#fff;
-    padding:12px 26px; border-radius:10px; font-weight:700; cursor:pointer;
-    font-size:1rem; transition:.2s; letter-spacing:.5px;
-  }
-  .btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,180,255,.45); }
-  .btn.ghost { background:transparent; border:1px solid #3a4680; color:#9fb0ff; }
-  input {
-    background:#0a0d18; border:1px solid #2a3358; color:#fff;
-    padding:11px 14px; border-radius:8px; font-size:1rem; text-align:center;
-    width:220px; outline:none; letter-spacing:2px;
-  }
-  input:focus { border-color:#00e5ff; box-shadow:0 0 12px rgba(0,229,255,.3); }
-  .room-box { display:flex; flex-direction:column; gap:9px; align-items:center; margin-top:8px; }
-  .code { font-family:monospace; color:#00e5ff; font-size:1.6rem; letter-spacing:4px; text-shadow:0 0 14px #00e5ff; }
-  .hint { font-size:.82rem; color:#6a7396; }
-  .controls { font-size:.8rem; color:#8fa0ff; line-height:1.7; margin-top:6px; }
-
+  #controls { position:fixed; inset:0; pointer-events:none; z-index:20; }
   #joystick {
-    position:fixed; bottom:24px; left:24px; width:130px; height:130px;
-    border-radius:50%; background:rgba(30,40,80,.35); border:1px solid #2a3358;
-    display:none; z-index:20; touch-action:none;
+    position:absolute; bottom:30px; left:30px; width:130px; height:130px;
+    border-radius:50%; background:rgba(30,45,80,.35); border:1px solid #3a4a7a;
+    pointer-events:auto; touch-action:none; display:none;
   }
   #joystick .knob {
     position:absolute; width:56px; height:56px; border-radius:50%;
-    background:rgba(0,229,255,.45); border:1px solid #00e5ff;
+    background:rgba(100,180,255,.45); border:1px solid #7fd4ff;
     left:50%; top:50%; transform:translate(-50%,-50%);
-    box-shadow:0 0 18px rgba(0,229,255,.5);
+    box-shadow:0 0 18px rgba(100,180,255,.5);
   }
-  #shootBtn {
-    position:fixed; bottom:36px; right:30px; width:86px; height:86px;
-    border-radius:50%; background:rgba(255,77,210,.35); border:1px solid #ff4dd2;
-    display:none; z-index:20; touch-action:none;
-    box-shadow:0 0 20px rgba(255,77,210,.4);
+  #actionBtn, #fishBtn {
+    position:absolute; width:86px; height:86px; border-radius:50%;
+    pointer-events:auto; touch-action:none; display:none;
+    align-items:center; justify-content:center;
+    font-size:1.2rem; color:#fff; font-weight:700;
+    box-shadow:0 0 20px rgba(0,0,0,.4);
   }
-  @media (pointer:coarse) { #joystick, #shootBtn { display:block; } }
+  #actionBtn {
+    bottom:50px; right:40px;
+    background:rgba(255,160,80,.35); border:1px solid #ffb060;
+  }
+  #fishBtn {
+    bottom:150px; right:40px; width:72px; height:72px; font-size:1rem;
+    background:rgba(80,200,255,.35); border:1px solid #7fd4ff;
+  }
+  @media (pointer:coarse) { #joystick, #actionBtn, #fishBtn { display:flex; } }
+
+  .overlay {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:16px;
+    background:radial-gradient(circle at 50% 40%, #0d1830 0%, #050810 70%);
+    z-index:100; text-align:center; padding:20px;
+  }
+  .overlay.hide { display:none; }
+  .overlay h1 {
+    font-size:clamp(1.8rem,6vw,2.8rem);
+    background:linear-gradient(90deg,#7fd4ff,#ffb060);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .overlay p { color:#8fa0c0; max-width:460px; line-height:1.5; }
+  .btn {
+    background:linear-gradient(135deg,#2a5aaa,#1a8ad0); border:none; color:#fff;
+    padding:12px 26px; border-radius:10px; font-weight:700; cursor:pointer;
+    font-size:1rem; transition:.2s;
+  }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,180,255,.45); }
+  .btn.ghost { background:transparent; border:1px solid #3a4a7a; color:#9fb0d0; }
+  input {
+    background:#0a1424; border:1px solid #2a3a5a; color:#fff;
+    padding:11px 14px; border-radius:8px; font-size:1rem; text-align:center;
+    width:240px; outline:none; letter-spacing:1px;
+  }
+  input:focus { border-color:#7fd4ff; box-shadow:0 0 12px rgba(127,212,255,.3); }
+  .code { font-family:monospace; color:#7fd4ff; font-size:1.6rem; letter-spacing:4px; text-shadow:0 0 14px #7fd4ff; }
+  .hint { font-size:.82rem; color:#6a7a9a; }
+  .room-box { display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:8px; }
+  .catch-popup {
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0.6);
+    background:rgba(10,20,40,.95); border:2px solid #ffd080;
+    padding:18px 30px; border-radius:16px; z-index:200;
+    text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .3s, transform .3s;
+    box-shadow:0 0 40px rgba(255,200,100,.4);
+  }
+  .catch-popup.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .catch-popup .fish-name { font-size:1.4rem; color:#ffd080; font-weight:700; }
+  .catch-popup .fish-weight { font-size:1.1rem; color:#7fd4ff; margin-top:4px; }
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
 
-<div class="hud" id="hud" style="display:none">
-  <span class="p1">Ты: <span class="score" id="s1">0</span></span>
-  <span class="sep">|</span>
-  <span class="p2">Враг: <span class="score" id="s2">0</span></span>
-  <span class="sep">|</span>
-  <span id="timer">0:00</span>
-</div>
-
-<div id="menu">
-  <h1>MATRIX ARENA</h1>
-  <p>Дуэль в лабиринте. Кто первый попадёт 5 раз — тот докажет, что мир не матрица.</p>
-  <div class="controls">
-    🖱️ Мышь — прицел · ЛКМ — выстрел<br>
-    ⌨️ WASD — движение · A/D также поворачивают
-  </div>
+<!-- ЭКРАН ВХОДА -->
+<div class="overlay" id="loginScreen">
+  <h1>ОЗЕРО</h1>
+  <p>Кооперативная рыбалка. Введи имя, выбери комнату — и вперёд.</p>
+  <input id="nameInput" placeholder="Твоё имя" maxlength="16">
   <div class="room-box">
     <button class="btn" id="createBtn">Создать комнату</button>
     <div id="roomInfo" style="display:none">
-      <div class="hint">ID комнаты (передай другу):</div>
+      <div class="hint">ID комнаты (передай друзьям):</div>
       <div class="code" id="roomCode">—</div>
     </div>
     <div class="hint">— или —</div>
     <input id="joinInput" placeholder="ID комнаты" maxlength="6">
     <button class="btn ghost" id="joinBtn">Войти</button>
   </div>
-  <div class="hint" id="status">Готов к подключению</div>
+  <div class="hint" id="statusEl">Готов к подключению</div>
 </div>
 
-<div id="endScreen">
-  <h2 id="endTitle">Победа</h2>
-  <p id="endText"></p>
-  <button class="btn" id="againBtn">Играть снова</button>
-  <button class="btn ghost" id="menuBtn">В меню</button>
+<!-- HUD -->
+<div id="hud" style="display:none">
+  <span class="name" id="nameHud">—</span>
+  <span class="mode" id="modeText">🚶 На суше</span>
+  <span class="hint" id="hintText">WASD · E — лодка · F — удочка</span>
 </div>
 
-<div id="joystick"><div class="knob" id="knob"></div></div>
-<div id="shootBtn"></div>
+<!-- УПРАВЛЕНИЕ -->
+<div id="controls">
+  <div id="joystick"><div class="knob" id="knob"></div></div>
+  <div id="actionBtn">E</div>
+  <div id="fishBtn">🎣</div>
+</div>
+
+<!-- ПОПАП ПОИМКИ -->
+<div class="catch-popup" id="catchPopup">
+  <div class="fish-name" id="catchName">—</div>
+  <div class="fish-weight" id="catchWeight">—</div>
+</div>
 
 <script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-/* ============ CONFIG ============ */
+/* ============================================================
+   SUPABASE
+   ============================================================ */
 const SUPABASE_URL = 'https://frfojxaqpbssldoschcm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__DAOtsbJgsZbC5vpMcYEbA_4yCcsnFP';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ARENA = { w: 1600, h: 1200 };
-const WIN_SCORE = 5;
-const PLAYER_R = 20;
-const BULLET_R = 4;
-const BULLET_SPEED = 950;
-const BULLET_LIFE = 1.2;
-const MOVE_SPEED = 240;
-const TURN_SPEED = 3.2;      // рад/сек при A/D
-const FIRE_COOLDOWN = 0.24;
+/* ============================================================
+   КОНСТАНТЫ МИРА
+   ============================================================ */
+const WORLD = {
+  size: 500,
+  waterLevel: 0,
+  shoreHeight: 2.5,
+};
+const LAKE_SIZE = WORLD.size * 0.9;  // 450
+const SHORE_SIZE = WORLD.size * 1.4; // 700
 
-/* ============ MAP (лабиринт) ============ */
-// Стены — прямоугольники {x,y,w,h}
-const WALLS = [
-  // внешние границы
-  {x:0, y:0, w:ARENA.w, h:20},
-  {x:0, y:ARENA.h-20, w:ARENA.w, h:20},
-  {x:0, y:0, w:20, h:ARENA.h},
-  {x:ARENA.w-20, y:0, w:20, h:ARENA.h},
-  // внутренние стены (лабиринт)
-  {x:200, y:200, w:40, h:400},
-  {x:200, y:200, w:400, h:40},
-  {x:400, y:600, w:40, h:400},
-  {x:600, y:300, w:40, h:500},
-  {x:800, y:200, w:400, h:40},
-  {x:1000, y:400, w:40, h:400},
-  {x:1200, y:600, w:40, h:400},
-  {x:800, y:800, w:400, h:40},
-  {x:600, y:900, w:300, h:40},
-  {x:400, y:400, w:300, h:40},
-  {x:900, y:500, w:40, h:300},
-  {x:1300, y:200, w:40, h:300},
-  {x:300, y:800, w:200, h:40},
-  {x:1100, y:900, w:200, h:40},
+/* ============================================================
+   ДАННЫЕ РЫБ
+   ============================================================ */
+const FISH_TYPES = [
+  { name: 'Карась',       minW: 0.1, maxW: 0.6,  chance: 35, color: 0xc8a040, size: 0.6 },
+  { name: 'Окунь',        minW: 0.2, maxW: 1.2,  chance: 25, color: 0x4a8a5a, size: 0.8 },
+  { name: 'Щука',         minW: 1.0, maxW: 5.0,  chance: 15, color: 0x3a6a4a, size: 1.4 },
+  { name: 'Карп',         minW: 1.5, maxW: 6.0,  chance: 10, color: 0x8a6a3a, size: 1.3 },
+  { name: 'Сом',          minW: 3.0, maxW: 12.0, chance: 8,  color: 0x3a3a4a, size: 1.8 },
+  { name: 'Судак',        minW: 0.8, maxW: 3.5,  chance: 5,  color: 0x6a7a8a, size: 1.2 },
+  { name: 'Золотая рыбка',minW: 0.1, maxW: 0.4,  chance: 2,  color: 0xffd040, size: 0.5 },
 ];
 
-/* ============ STATE ============ */
-const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = Math.min(devicePixelRatio || 1, 2);
+/* ============================================================
+   СЦЕНА
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2844);
+scene.fog = new THREE.FogExp2(0x1a2844, 0.0025);
 
-const state = {
-  roomId: null,
-  channel: null,
-  clientId: Math.random().toString(36).slice(2, 10), // уникальный ID клиента
-  me: null,          // 'p1' | 'p2'
-  isHost: false,
-  players: {},
-  bullets: [],
-  pickups: [],
-  particles: [],
-  input: { up:0, down:0, left:0, right:0, turnLeft:0, turnRight:0, shoot:false, aimX:0, aimY:0 },
-  useMouseAim: true,
-  started: false,
-  ended: false,
-  startTime: 0,
-  lastMoveSent: 0,
-  lastShot: 0,
-  lastStateSync: 0,
-  glitch: 0,
-  anomalyTimer: 0,
-  peerSeen: false,
-  peerTimer: null,
-  camX: 0, camY: 0,
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+camera.position.set(0, 12, 20);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+/* ============================================================
+   СВЕТ
+   ============================================================ */
+scene.add(new THREE.HemisphereLight(0xffd0a0, 0x203050, 0.8));
+const sun = new THREE.DirectionalLight(0xffb060, 2.2);
+sun.position.set(-120, 80, 60);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -200;
+sun.shadow.camera.right = 200;
+sun.shadow.camera.top = 200;
+sun.shadow.camera.bottom = -200;
+sun.shadow.camera.far = 500;
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0x404a70, 0.6));
+
+/* ============================================================
+   ВОДА (исправленный шейдер)
+   ============================================================ */
+const waterGeo = new THREE.PlaneGeometry(SHORE_SIZE * 1.5, SHORE_SIZE * 1.5, 96, 96);
+waterGeo.rotateX(-Math.PI / 2);
+
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColorDeep: { value: new THREE.Color(0x0a2a4a) },
+    uColorShallow: { value: new THREE.Color(0x1a5a7a) },
+    uSunDir: { value: new THREE.Vector3(-0.7, 0.5, 0.3).normalize() },
+    uSunColor: { value: new THREE.Color(0xffd0a0) },
+  },
+  vertexShader: /* glsl */`
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    float wave(vec2 p, float t) {
+      return sin(p.x * 0.08 + t * 0.9) * 0.35
+           + sin(p.y * 0.11 - t * 0.7) * 0.25
+           + sin((p.x + p.y) * 0.06 + t * 1.1) * 0.18
+           + sin((p.x - p.y) * 0.09 - t * 0.8) * 0.12;
+    }
+    void main() {
+      vec3 pos = position;
+      vec4 wp = modelMatrix * vec4(pos, 1.0);
+      float h = wave(wp.xz, uTime);
+      pos.y += h;
+      float eps = 1.5;
+      float hx = wave(wp.xz + vec2(eps, 0.0), uTime);
+      float hz = wave(wp.xz + vec2(0.0, eps), uTime);
+      vNormal = normalize(vec3(h - hx, eps, h - hz));
+      vWorldPos = (modelMatrix * vec4(pos, 1.0)).xyz;
+      gl_Position = projectionMatrix * viewMatrix * vec4(vWorldPos, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform float uTime;
+    uniform vec3 uColorDeep;
+    uniform vec3 uColorShallow;
+    uniform vec3 uSunDir;
+    uniform vec3 uSunColor;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    void main() {
+      vec3 n = normalize(vNormal);
+      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+      float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+      vec3 baseCol = mix(uColorDeep, uColorShallow, fresnel * 0.6);
+      baseCol = mix(baseCol, uSunColor * 0.5, fresnel * 0.35);
+      vec3 halfVec = normalize(uSunDir + viewDir);
+      float spec = pow(max(dot(n, halfVec), 0.0), 80.0);
+      vec3 col = baseCol + uSunColor * spec * 2.0;
+      gl_FragColor = vec4(col, 0.9);
+    }
+  `,
+  transparent: true,
+});
+
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.y = WORLD.waterLevel;
+scene.add(water);
+
+/* ============================================================
+   ЗЕМЛЯ
+   ============================================================ */
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x5a7a4a, roughness: 0.9 });
+const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2a878, roughness: 0.95 });
+
+// 4 полосы берега
+function addShoreStrip(x, z, w, h) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, WORLD.shoreHeight, h), grassMat);
+  m.position.set(x, WORLD.shoreHeight / 2 - 0.2, z);
+  m.receiveShadow = true;
+  m.castShadow = true;
+  scene.add(m);
+}
+
+const outer = SHORE_SIZE / 2;
+const lakeHalf = LAKE_SIZE / 2;
+const stripThickness = outer - lakeHalf;
+
+// север / юг
+addShoreStrip(0, -(lakeHalf + stripThickness / 2), SHORE_SIZE, stripThickness);
+addShoreStrip(0, (lakeHalf + stripThickness / 2), SHORE_SIZE, stripThickness);
+// запад / восток
+addShoreStrip(-(lakeHalf + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
+addShoreStrip((lakeHalf + stripThickness / 2), 0, stripThickness, LAKE_SIZE);
+
+// песчаная полоса (вдоль воды)
+const sandW = 8;
+function addSandStrip(x, z, w, h) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, h), sandMat);
+  m.position.set(x, WORLD.shoreHeight * 0.55, z);
+  m.receiveShadow = true;
+  scene.add(m);
+}
+addSandStrip(0, -(lakeHalf + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
+addSandStrip(0, (lakeHalf + sandW / 2), LAKE_SIZE + sandW * 2, sandW);
+addSandStrip(-(lakeHalf + sandW / 2), 0, sandW, LAKE_SIZE);
+addSandStrip((lakeHalf + sandW / 2), 0, sandW, LAKE_SIZE);
+
+/* ============================================================
+   ОСТРОВА
+   ============================================================ */
+const islands = [];
+function createIsland(x, z, radius) {
+  const geo = new THREE.CylinderGeometry(radius, radius * 1.15, WORLD.shoreHeight, 24, 3);
+  const mesh = new THREE.Mesh(geo, grassMat);
+  mesh.position.set(x, WORLD.shoreHeight / 2 - 0.3, z);
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  scene.add(mesh);
+  islands.push({ x, z, radius });
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = radius * (0.85 + Math.random() * 0.1);
+    const reed = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.2, 2 + Math.random() * 1.5, 5),
+      new THREE.MeshStandardMaterial({ color: 0x8a9a4a, roughness: 1 })
+    );
+    reed.position.set(x + Math.cos(a) * r, WORLD.shoreHeight + 0.8, z + Math.sin(a) * r);
+    reed.castShadow = true;
+    scene.add(reed);
+  }
+}
+createIsland(-60, -40, 22);
+createIsland(70, 50, 28);
+createIsland(-80, 80, 18);
+createIsland(90, -70, 24);
+createIsland(0, 0, 15);
+
+/* ============================================================
+   ДЕРЕВЬЯ
+   ============================================================ */
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 1 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a5a2a, roughness: 0.9 });
+
+function createTree(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 6, 6), trunkMat);
+  trunk.position.y = 3; trunk.castShadow = true; g.add(trunk);
+  const l1 = new THREE.Mesh(new THREE.ConeGeometry(3.5, 5, 7), leafMat);
+  l1.position.y = 7; l1.castShadow = true; g.add(l1);
+  const l2 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 4, 7), leafMat);
+  l2.position.y = 10; l2.castShadow = true; g.add(l2);
+  const l3 = new THREE.Mesh(new THREE.ConeGeometry(2, 3, 7), leafMat);
+  l3.position.y = 12.5; l3.castShadow = true; g.add(l3);
+  g.position.set(x, WORLD.shoreHeight - 0.2, z);
+  scene.add(g);
+}
+for (let i = 0; i < 34; i++) {
+  const side = Math.floor(Math.random() * 4);
+  const off = 12 + Math.random() * 35;
+  const along = (Math.random() - 0.5) * LAKE_SIZE;
+  let x, z;
+  if (side === 0) { x = along; z = -(lakeHalf + off); }
+  else if (side === 1) { x = along; z = (lakeHalf + off); }
+  else if (side === 2) { x = -(lakeHalf + off); z = along; }
+  else { x = (lakeHalf + off); z = along; }
+  createTree(x, z);
+}
+
+/* ============================================================
+   ПРИЧАЛ
+   ============================================================ */
+const dockMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
+const dockX = lakeHalf - 2;
+const dock = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 20), dockMat);
+dock.position.set(dockX, WORLD.shoreHeight * 0.6, 0);
+dock.castShadow = true; dock.receiveShadow = true;
+scene.add(dock);
+for (let i = -2; i <= 2; i++) {
+  for (const zOff of [-9, 9]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, WORLD.shoreHeight + 1, 6), dockMat);
+    post.position.set(dockX + zOff * 0.3, WORLD.shoreHeight / 2 + 0.5, i * 3.5);
+    post.castShadow = true;
+    scene.add(post);
+  }
+}
+
+/* ============================================================
+   СТЕНД С РЕКОРДНОЙ РЫБОЙ
+   ============================================================ */
+const RECORD_STAND = {
+  x: lakeHalf + 15,
+  z: -25,
+  fishMesh: null,
+  labelMesh: null,
 };
 
-/* ============ UI ============ */
-const menu = document.getElementById('menu');
-const hud = document.getElementById('hud');
-const endScreen = document.getElementById('endScreen');
-const statusEl = document.getElementById('status');
+function createRecordStand() {
+  const group = new THREE.Group();
+  group.position.set(RECORD_STAND.x, WORLD.shoreHeight, RECORD_STAND.z);
+
+  // постамент
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 1.2, 5),
+    new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.8 })
+  );
+  base.position.y = 0.6;
+  base.castShadow = true; base.receiveShadow = true;
+  group.add(base);
+
+  const pillar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 4, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x5a5a6a, roughness: 0.7 })
+  );
+  pillar.position.y = 3.2;
+  pillar.castShadow = true;
+  group.add(pillar);
+
+  // модель рыбы (по умолчанию — простой силуэт)
+  const fish = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x6a6a7a, roughness: 0.6, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), bodyMat);
+  body.scale.set(1.6, 0.7, 0.5);
+  fish.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 4), bodyMat);
+  tail.rotation.x = Math.PI / 2;
+  tail.position.set(-1.3, 0, 0);
+  fish.add(tail);
+  fish.position.y = 5.5;
+  fish.rotation.y = Math.PI / 4;
+  fish.userData.baseMat = bodyMat;
+  group.add(fish);
+  RECORD_STAND.fishMesh = fish;
+
+  // табличка (CanvasTexture)
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 256;
+  const labelMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(canvas) });
+  labelMat.transparent = true;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), labelMat);
+  label.position.set(0, 8, 0);
+  label.rotation.y = -Math.PI / 4;
+  group.add(label);
+  RECORD_STAND.labelMesh = label;
+  RECORD_STAND.labelCanvas = canvas;
+
+  scene.add(group);
+  updateRecordLabel('—', '0.0 кг', null);
+}
+
+function updateRecordLabel(name, weight, color) {
+  const canvas = RECORD_STAND.labelCanvas;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(10, 18, 34, 0.95)';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#ffd080';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 500, 244);
+  ctx.fillStyle = '#ffd080';
+  ctx.font = 'bold 40px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('РЕКОРД ОЗЕРА', 256, 60);
+  ctx.fillStyle = '#7fd4ff';
+  ctx.font = 'bold 48px sans-serif';
+  ctx.fillText(name, 256, 130);
+  ctx.fillStyle = '#e0e8ff';
+  ctx.font = '36px sans-serif';
+  ctx.fillText(weight, 256, 190);
+  RECORD_STAND.labelMesh.material.map.needsUpdate = true;
+
+  if (color !== null && RECORD_STAND.fishMesh) {
+    RECORD_STAND.fishMesh.traverse(c => {
+      if (c.isMesh) c.material.color.setHex(color);
+    });
+  }
+}
+createRecordStand();
+
+/* ============================================================
+   ЛОДКА (спавн в воде)
+   ============================================================ */
+function createBoat(color = 0x8a5a2a) {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 6.5), hullMat);
+  hull.position.y = 0.3; hull.castShadow = true; g.add(hull);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.5, 4), hullMat);
+  nose.rotation.x = -Math.PI / 2; nose.rotation.y = Math.PI / 4;
+  nose.position.set(0, 0.3, 4.5); nose.castShadow = true; g.add(nose);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.7, 1.2), hullMat);
+  back.position.set(0, 0.3, -3.8); back.castShadow = true; g.add(back);
+  const seat = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.2, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x5a3a1a })
+  );
+  seat.position.set(0, 0.8, -1.5); g.add(seat);
+  const oarMat = new THREE.MeshStandardMaterial({ color: 0x4a3020 });
+  for (const side of [-1, 1]) {
+    const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5, 5), oarMat);
+    oar.rotation.z = side * 0.3; oar.position.set(side * 1.8, 1.2, -0.5); g.add(oar);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 1.2), oarMat);
+    blade.position.set(side * 2.4, 0.4, -2); g.add(blade);
+  }
+  return g;
+}
+
+// лодка локального игрока — в воде у причала
+const myBoat = createBoat(0x8a5a2a);
+myBoat.position.set(dockX - 8, WORLD.waterLevel, 0);
+scene.add(myBoat);
+
+/* ============================================================
+   ПЕРСОНАЖ
+   ============================================================ */
+function createCharacter(bodyColor = 0x3a6aaa) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1.0, 4, 12), bodyMat);
+  body.position.y = 1.0; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: 0.8 })
+  );
+  head.position.y = 2.05; head.castShadow = true; g.add(head);
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.8, 4, 8), bodyMat);
+    arm.position.set(side * 0.55, 1.1, 0); arm.castShadow = true; g.add(arm);
+    const leg = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.16, 0.7, 4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2a3a5a })
+    );
+    leg.position.set(side * 0.22, 0.35, 0); leg.castShadow = true; g.add(leg);
+  }
+  g.userData = { walkPhase: 0 };
+  return g;
+}
+
+// персонаж на причале
+const myCharacter = createCharacter(0x3a6aaa);
+myCharacter.position.set(dockX + 2, WORLD.shoreHeight, 4);
+scene.add(myCharacter);
+
+/* ============================================================
+   НИК НАД ГОЛОВОЙ (спрайт)
+   ============================================================ */
+function makeNameSprite(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.font = 'bold 32px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 5;
+  ctx.strokeText(text, 128, 32);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(text, 128, 32);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(4, 1, 1);
+  return sprite;
+}
+
+const myNameSprite = makeNameSprite('Игрок');
+myNameSprite.position.y = 3.2;
+myCharacter.add(myNameSprite);
+
+/* ============================================================
+   СОСТОЯНИЕ ИГРЫ
+   ============================================================ */
+const game = {
+  mode: 'walk',
+  boatAngle: 0,
+  boatSpeed: 0,
+  camAngle: 0,
+  camPitch: 0.35,
+  joystick: { x: 0, y: 0, active: false },
+  myName: 'Игрок',
+  myId: Math.random().toString(36).slice(2, 10),
+  roomId: null,
+  channel: null,
+  players: {},        // id -> { name, boat, character, mode, x, z, angle, boatAngle, boatX, boatZ }
+  fishing: {
+    active: false,
+    state: 'idle',    // 'idle' | 'casting' | 'waiting' | 'bite' | 'reeling'
+    timer: 0,
+    bobber: null,
+    fish: null,
+  },
+  started: false,
+};
+
+const keys = {};
+
+/* ============================================================
+   ВВОД ИМЕНИ / КОМНАТА
+   ============================================================ */
+const loginScreen = document.getElementById('loginScreen');
+const nameInput = document.getElementById('nameInput');
+const statusEl = document.getElementById('statusEl');
 const roomInfo = document.getElementById('roomInfo');
 const roomCode = document.getElementById('roomCode');
 const joinInput = document.getElementById('joinInput');
 
-document.getElementById('createBtn').onclick = createRoom;
-document.getElementById('joinBtn').onclick = joinRoom;
-document.getElementById('againBtn').onclick = () => location.reload();
-document.getElementById('menuBtn').onclick = () => location.reload();
-
-/* ============ ROOM ============ */
-function genCode() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase();
-}
-
-async function createRoom() {
-  const code = genCode();
-  state.roomId = code;
-  state.me = 'p1';
-  state.isHost = true;
+document.getElementById('createBtn').onclick = async () => {
+  const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
+  game.myName = name;
+  const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   roomCode.textContent = code;
   roomInfo.style.display = 'block';
   document.getElementById('createBtn').style.display = 'none';
-  statusEl.textContent = 'Ждём второго игрока...';
-  await connectChannel(code);
-}
+  statusEl.textContent = 'Ждём игроков...';
+  await connectRoom(code);
+};
 
-async function joinRoom() {
+document.getElementById('joinBtn').onclick = async () => {
+  const name = (nameInput.value || 'Игрок').trim().slice(0, 16);
+  game.myName = name;
   const code = (joinInput.value || '').trim().toUpperCase();
   if (!code) return;
-  state.roomId = code;
-  state.me = 'p2';
-  state.isHost = false;
-  document.getElementById('createBtn').style.display = 'none';
-  joinInput.style.display = 'none';
-  document.getElementById('joinBtn').style.display = 'none';
   statusEl.textContent = 'Подключаемся...';
-  await connectChannel(code);
-}
+  await connectRoom(code);
+};
 
-async function connectChannel(code) {
-  const channel = supabase.channel('room-' + code, {
+/* ============================================================
+   SUPABASE REALTIME
+   ============================================================ */
+async function connectRoom(code) {
+  game.roomId = code;
+  const channel = supabase.channel('lake-' + code, {
     config: {
       broadcast: { self: false },
-      presence: { key: state.clientId }  // УНИКАЛЬНЫЙ ключ!
+      presence: { key: game.myId },
     }
   });
-  state.channel = channel;
+  game.channel = channel;
 
-  channel.on('broadcast', { event: 'event' }, (payload) => handleEvent(payload.payload));
+  channel.on('broadcast', { event: 'state' }, (p) => handleRemoteState(p.payload));
+  channel.on('broadcast', { event: 'event' }, (p) => handleRemoteEvent(p.payload));
+  channel.on('broadcast', { event: 'record' }, (p) => handleRecordUpdate(p.payload));
 
-  // Presence — надёжное определение второго игрока
   channel.on('presence', { event: 'sync' }, () => {
-    const keys = Object.keys(channel.presenceState());
-    if (keys.length >= 2 && !state.started) {
-      if (state.isHost) {
-        statusEl.textContent = 'Игрок найден! Старт...';
-        startGame();
-        send({ type:'start' });
+    const stateNow = channel.presenceState();
+    const ids = Object.keys(stateNow);
+    for (const id of ids) {
+      if (id !== game.myId) {
+        const meta = stateNow[id][0];
+        if (meta && !game.players[id]) {
+          spawnRemotePlayer(id, meta.name || 'Игрок');
+        }
       }
     }
+    // удалить отключившихся
+    for (const id of Object.keys(game.players)) {
+      if (!ids.includes(id)) {
+        removeRemotePlayer(id);
+      }
+    }
+    statusEl.textContent = `В комнате: ${ids.length}`;
   });
 
   await channel.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') {
-      await channel.track({ player: state.me, clientId: state.clientId });
-      // резервный hello через broadcast
-      send({ type:'hello', player: state.me });
-      statusEl.textContent = state.isHost ? 'Ждём второго игрока...' : 'Ждём хоста...';
-      // таймаут: если через 20 сек никого — предупреждение
-      state.peerTimer = setTimeout(() => {
-        if (!state.started) {
-          statusEl.textContent = '⚠️ Второй игрок не найден. Проверь ID комнаты.';
-        }
-      }, 20000);
+      await channel.track({ name: game.myName });
+      startGame();
     }
   });
 }
 
-/* ============ START ============ */
-function startGame() {
-  if (state.started) return;
-  state.started = true;
-  state.startTime = performance.now();
-  state.players = {
-    p1: { x: 120, y: 120, angle: 0, score: 0, alive: true, buff: null, buffUntil: 0 },
-    p2: { x: ARENA.w - 120, y: ARENA.h - 120, angle: Math.PI, score: 0, alive: true, buff: null, buffUntil: 0 },
+function spawnRemotePlayer(id, name) {
+  const boat = createBoat(0x8a4a4a);
+  boat.position.set(dockX - 15, WORLD.waterLevel, 8);
+  scene.add(boat);
+  const character = createCharacter(0xaa4a6a);
+  character.position.set(dockX + 5, WORLD.shoreHeight, -5);
+  scene.add(character);
+  const nameSprite = makeNameSprite(name);
+  nameSprite.position.y = 3.2;
+  character.add(nameSprite);
+  game.players[id] = {
+    name, boat, character, mode: 'walk',
+    x: 0, z: 0, angle: 0, boatX: 0, boatZ: 0, boatAngle: 0,
   };
-  menu.style.display = 'none';
-  hud.style.display = 'flex';
-  state.lastStateSync = performance.now();
-  if (state.peerTimer) clearTimeout(state.peerTimer);
-  playSound(660, 0.15);
+  addToRemoteList(name);
 }
 
-/* ============ EVENTS ============ */
-function send(obj) {
-  if (!state.channel) return;
-  state.channel.send({ type: 'broadcast', event: 'event', payload: obj });
-}
-
-function handleEvent(e) {
-  if (e.type === 'hello' && e.player !== state.me && !state.started && state.isHost) {
-    // второй игрок найден через broadcast
-    state.peerSeen = true;
-    statusEl.textContent = 'Игрок найден! Старт...';
-    startGame();
-    send({ type:'start' });
-    return;
-  }
-  if (e.type === 'start' && !state.started) {
-    startGame();
-    return;
-  }
-  if (!state.started) return;
-
-  if (e.type === 'move') {
-    const p = state.players[e.player];
-    if (p) { p.x = e.x; p.y = e.y; p.angle = e.angle; }
-  }
-  else if (e.type === 'shoot') {
-    if (e.player !== state.me) {
-      spawnBulletVisual(e.x, e.y, e.angle, e.player);
-      playSound(420, 0.06);
-    }
-  }
-  else if (e.type === 'hit') {
-    const p = state.players[e.target];
-    if (p) { p.score = e.score; }
-    state.glitch = 1;
-    playSound(180, 0.15);
-    if (e.target === state.me) flashDamage();
-    updateScoreUI();
-    if (e.score >= WIN_SCORE) endGame(e.target === state.me);
-  }
-  else if (e.type === 'respawn') {
-    const p = state.players[e.player];
-    if (p) { p.x = e.x; p.y = e.y; p.alive = true; }
-  }
-  else if (e.type === 'pickupSpawn') {
-    state.pickups.push({ id:e.id, x:e.x, y:e.y, type:e.type });
-  }
-  else if (e.type === 'pickup') {
-    state.pickups = state.pickups.filter(p => p.id !== e.id);
-    if (e.player === state.me) {
-      const p = state.players[state.me];
-      if (p) { p.buff = e.buff; p.buffUntil = performance.now() + 6000; }
-      playSound(880, 0.2);
-    }
-  }
-  else if (e.type === 'state') {
-    for (const id of ['p1','p2']) {
-      if (e.players[id] && state.players[id]) {
-        const local = state.players[id];
-        const remote = e.players[id];
-        local.x = remote.x; local.y = remote.y;
-        local.angle = remote.angle;
-        local.score = remote.score;
-      }
-    }
-  }
-  else if (e.type === 'gameover') {
-    endGame(e.winner === state.me);
-  }
-}
-
-/* ============ GAME LOOP ============ */
-let lastT = performance.now();
-function loop(t) {
-  const dt = Math.min((t - lastT) / 1000, 0.05);
-  lastT = t;
-
-  if (state.started && !state.ended) {
-    updateLocal(dt, t);
-    if (state.isHost) hostTick(dt, t);
-  }
-  render(t);
-  requestAnimationFrame(loop);
-}
-
-function updateLocal(dt, t) {
-  const p = state.players[state.me];
+function removeRemotePlayer(id) {
+  const p = game.players[id];
   if (!p) return;
-
-  // движение (WASD)
-  let mx = 0, my = 0;
-  if (state.input.left) mx -= 1;
-  if (state.input.right) mx += 1;
-  if (state.input.up) my -= 1;
-  if (state.input.down) my += 1;
-  if (mx || my) {
-    const len = Math.hypot(mx, my);
-    mx /= len; my /= len;
-    const speed = MOVE_SPEED * (p.buff === 'speed' && t < p.buffUntil ? 1.6 : 1);
-    const nx = p.x + mx * speed * dt;
-    const ny = p.y + my * speed * dt;
-    // коллизия со стенами по осям
-    if (!collidesCircleRect(nx, p.y, PLAYER_R, WALLS)) p.x = nx;
-    if (!collidesCircleRect(p.x, ny, PLAYER_R, WALLS)) p.y = ny;
-  }
-
-  // поворот через A/D (танковое управление)
-  if (state.input.turnLeft) p.angle -= TURN_SPEED * dt;
-  if (state.input.turnRight) p.angle += TURN_SPEED * dt;
-
-  // прицел мышью — относительно экрана с учётом камеры
-  if (state.useMouseAim) {
-    const worldX = state.input.aimX + state.camX;
-    const worldY = state.input.aimY + state.camY;
-    p.angle = Math.atan2(worldY - p.y, worldX - p.x);
-  }
-
-  // отправка позиции (10 раз/сек)
-  if (t - state.lastMoveSent > 100) {
-    send({ type:'move', player: state.me, x:p.x, y:p.y, angle:p.angle });
-    state.lastMoveSent = t;
-  }
-
-  // стрельба
-  if (state.input.shoot && t - state.lastShot > FIRE_COOLDOWN * 1000) {
-    state.lastShot = t;
-    fire(p, t);
-  }
-
-  // локальные пули
-  for (let i = state.bullets.length - 1; i >= 0; i--) {
-    const b = state.bullets[i];
-    const nx = b.x + Math.cos(b.angle) * BULLET_SPEED * dt;
-    const ny = b.y + Math.sin(b.angle) * BULLET_SPEED * dt;
-    // стена
-    if (collidesCircleRect(nx, ny, BULLET_R, WALLS) ||
-        nx < 0 || nx > ARENA.w || ny < 0 || ny > ARENA.h) {
-      spawnParticles(b.x, b.y, 6, b.owner === state.me ? '#00e5ff' : '#ff4dd2');
-      state.bullets.splice(i, 1);
-      continue;
-    }
-    b.x = nx; b.y = ny;
-    b.life -= dt;
-    if (b.life <= 0) state.bullets.splice(i, 1);
-  }
-
-  // частицы
-  for (let i = state.particles.length - 1; i >= 0; i--) {
-    const pt = state.particles[i];
-    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-    pt.life -= dt;
-    if (pt.life <= 0) state.particles.splice(i, 1);
-  }
-
-  if (state.glitch > 0) state.glitch = Math.max(0, state.glitch - dt * 2);
+  scene.remove(p.boat);
+  scene.remove(p.character);
+  delete game.players[id];
 }
 
-function fire(p, t) {
-  send({ type:'shoot', player: state.me, x:p.x, y:p.y, angle:p.angle });
-  spawnBulletVisual(p.x, p.y, p.angle, state.me);
-  if (p.buff === 'triple' && t < p.buffUntil) {
-    spawnBulletVisual(p.x, p.y, p.angle - 0.18, state.me);
-    spawnBulletVisual(p.x, p.y, p.angle + 0.18, state.me);
+function addToRemoteList(name) {
+  // просто для информации — можно потом вывести список в HUD
+}
+
+function handleRemoteState(s) {
+  if (s.id === game.myId) return;
+  let p = game.players[s.id];
+  if (!p) {
+    spawnRemotePlayer(s.id, s.name || 'Игрок');
+    p = game.players[s.id];
   }
-  playSound(520, 0.06);
-  // хост проверяет попадание
-  if (state.isHost) checkHit(p, state.me);
-}
-
-function checkHit(shooter, shooterId) {
-  const targetId = shooterId === 'p1' ? 'p2' : 'p1';
-  const target = state.players[targetId];
-  if (!target || !target.alive) return;
-  // простая проверка: линия от стрелка к цели
-  const dx = target.x - shooter.x, dy = target.y - shooter.y;
-  const dist = Math.hypot(dx, dy);
-  const angToTarget = Math.atan2(dy, dx);
-  let diff = Math.abs(angToTarget - shooter.angle);
-  diff = Math.min(diff, Math.PI * 2 - diff);
-  if (diff < 0.12 && dist < 900) {
-    // проверка, что нет стены между
-    if (!lineBlocked(shooter.x, shooter.y, target.x, target.y)) {
-      target.score = (target.score || 0) + 1;
-      const newScore = target.score;
-      send({ type:'hit', target: targetId, score: newScore });
-      // респавн цели
-      const spawn = respawnPoint(targetId);
-      target.x = spawn.x; target.y = spawn.y;
-      send({ type:'respawn', player: targetId, x: spawn.x, y: spawn.y });
-      spawnParticles(target.x, target.y, 24, '#ff4dd2');
-      if (newScore >= WIN_SCORE) {
-        send({ type:'gameover', winner: targetId });
-        endGame(targetId === state.me);
-      }
-    }
-  }
-}
-
-function respawnPoint(id) {
-  return id === 'p1' ? {x:120, y:120} : {x:ARENA.w-120, y:ARENA.h-120};
-}
-
-function lineBlocked(x1, y1, x2, y2) {
-  // проверка пересечения линии со стенами (упрощённо — по точкам)
-  const steps = Math.ceil(Math.hypot(x2-x1, y2-y1) / 20);
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    const px = x1 + (x2 - x1) * t;
-    const py = y1 + (y2 - y1) * t;
-    for (const w of WALLS) {
-      if (px > w.x && px < w.x + w.w && py > w.y && py < w.y + w.h) return true;
-    }
-  }
-  return false;
-}
-
-function hostTick(dt, t) {
-  if (t - state.lastStateSync > 5000) {
-    state.lastStateSync = t;
-    send({ type:'state', players: state.players });
-  }
-  if (state.pickups.length < 2 && Math.random() < dt * 0.4) spawnPickup();
-  state.anomalyTimer += dt;
-  if (state.anomalyTimer > 15) {
-    state.anomalyTimer = 0;
-    triggerAnomaly();
-  }
-}
-
-function spawnPickup() {
-  const types = ['speed', 'triple', 'shield'];
-  const id = Math.random().toString(36).slice(2, 8);
-  // ищем свободную точку
-  let x, y, tries = 0;
-  do {
-    x = 100 + Math.random() * (ARENA.w - 200);
-    y = 100 + Math.random() * (ARENA.h - 200);
-    tries++;
-  } while (collidesCircleRect(x, y, 20, WALLS) && tries < 50);
-  const p = { id, x, y, type: types[Math.floor(Math.random()*types.length)] };
-  state.pickups.push(p);
-  send({ type:'pickupSpawn', ...p });
-}
-
-function triggerAnomaly() {
-  const anom = Math.random();
-  if (anom < 0.5) {
-    const id = Math.random() < 0.5 ? 'p1' : 'p2';
-    const p = state.players[id];
-    if (!p) return;
-    const sp = respawnPoint(id);
-    p.x = sp.x; p.y = sp.y;
-    send({ type:'respawn', player:id, x:sp.x, y:sp.y });
+  p.mode = s.mode;
+  p.x = s.x; p.z = s.z; p.angle = s.angle;
+  p.boatX = s.boatX; p.boatZ = s.boatZ; p.boatAngle = s.boatAngle;
+  // плавная интерполяция (просто телепорт — для простоты)
+  if (p.mode === 'walk') {
+    p.character.position.set(s.x, WORLD.shoreHeight, s.z);
+    p.character.rotation.y = s.angle;
+    p.character.visible = true;
+    p.boat.visible = false;
   } else {
-    send({ type:'glitch' });
+    p.boat.position.set(s.boatX, WORLD.waterLevel, s.boatZ);
+    p.boat.rotation.y = s.boatAngle;
+    p.boat.visible = true;
+    p.character.visible = false;
   }
 }
 
-/* ============ COLLISION ============ */
-function collidesCircleRect(cx, cy, r, rects) {
-  for (const w of rects) {
-    const nx = Math.max(w.x, Math.min(cx, w.x + w.w));
-    const ny = Math.max(w.y, Math.min(cy, w.y + w.h));
-    if ((cx - nx) ** 2 + (cy - ny) ** 2 < r * r) return true;
-  }
-  return false;
-}
-
-/* ============ PARTICLES ============ */
-function spawnParticles(x, y, count, color) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 60 + Math.random() * 180;
-    state.particles.push({
-      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-      life: 0.4 + Math.random() * 0.4, maxLife: 0.8, color
-    });
-  }
-}
-
-/* ============ RENDER ============ */
-function render(t) {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-
-  if (!state.started) {
-    ctx.fillStyle = '#05060a';
-    ctx.fillRect(0, 0, W, H);
-    drawBackground(t, 0, 0);
-    return;
-  }
-
-  const me = state.players[state.me];
-  if (!me) return;
-
-  // камера
-  state.camX = clamp(me.x - W / 2, 0, Math.max(0, ARENA.w - W));
-  state.camY = clamp(me.y - H / 2, 0, Math.max(0, ARENA.h - H));
-
-  ctx.save();
-  ctx.translate(-state.camX, -state.camY);
-
-  // фон
-  ctx.fillStyle = '#080b14';
-  ctx.fillRect(state.camX, state.camY, W, H);
-  drawBackground(t, state.camX, state.camY);
-
-  // стены
-  WALLS.forEach(w => {
-    ctx.fillStyle = '#111a30';
-    ctx.fillRect(w.x, w.y, w.w, w.h);
-    ctx.strokeStyle = '#3a4a8a';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(w.x, w.y, w.w, w.h);
-    // внутреннее свечение
-    ctx.strokeStyle = 'rgba(0,229,255,.15)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(w.x + 2, w.y + 2, w.w - 4, w.h - 4);
-  });
-
-  // бонусы
-  state.pickups.forEach(p => {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(t / 400);
-    ctx.fillStyle = p.type === 'speed' ? '#00e5ff' : p.type === 'triple' ? '#ff4dd2' : '#ffe14d';
-    ctx.shadowBlur = 22; ctx.shadowColor = ctx.fillStyle;
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-  });
-
-  // частицы
-  state.particles.forEach(pt => {
-    const a = pt.life / pt.maxLife;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = pt.color;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 3 * a, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  });
-
-  // игроки (танки)
-  for (const id of ['p1', 'p2']) {
-    const p = state.players[id];
-    if (!p) continue;
-    drawTank(p, id === state.me, t, p.buff, p.buffUntil);
-  }
-
-  // пули
-  state.bullets.forEach(b => {
-    const color = b.owner === state.me ? '#00e5ff' : '#ff4dd2';
-    ctx.shadowBlur = 14; ctx.shadowColor = color;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, BULLET_R, 0, Math.PI * 2);
-    ctx.fill();
-    // хвост
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.4;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - Math.cos(b.angle) * 18, b.y - Math.sin(b.angle) * 18);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
-  });
-
-  ctx.restore();
-
-  // глитч
-  if (state.glitch > 0) {
-    ctx.fillStyle = `rgba(255,77,210,${state.glitch * 0.22})`;
-    ctx.fillRect(0, 0, W, H);
-    if (Math.random() < 0.4) {
-      ctx.fillStyle = 'rgba(0,229,255,0.12)';
-      ctx.fillRect(0, Math.random() * H, W, 3);
+function handleRemoteEvent(e) {
+  if (e.id === game.myId) return;
+  if (e.type === 'catch') {
+    // кто-то поймал рыбу
+    if (e.weight > (game.recordWeight || 0)) {
+      setRecord(e.name, e.weight, e.color);
     }
   }
-
-  // таймер
-  const sec = Math.floor((performance.now() - state.startTime) / 1000);
-  document.getElementById('timer').textContent =
-    `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-function drawTank(p, isMe, t, buff, buffUntil) {
-  const color = isMe ? '#00e5ff' : '#ff4dd2';
-  ctx.save();
-  ctx.translate(p.x, p.y);
-
-  // свечение
-  ctx.shadowBlur = 26; ctx.shadowColor = color;
-
-  // гусеницы (два прямоугольника по бокам)
-  ctx.fillStyle = '#0f1a2e';
-  ctx.fillRect(-18, -20, 36, 6);
-  ctx.fillRect(-18, 14, 36, 6);
-  // корпус
-  ctx.fillStyle = '#1a2a4a';
-  ctx.fillRect(-16, -14, 32, 28);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-16, -14, 32, 28);
-
-  // башня (круг)
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // дуло
-  ctx.save();
-  ctx.rotate(p.angle);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(10, -3, 22, 6);
-  ctx.restore();
-
-  // щит
-  if (buff === 'shield' && t < buffUntil) {
-    ctx.strokeStyle = '#ffe14d';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, PLAYER_R + 10, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.restore();
-
-  // имя
-  ctx.fillStyle = color;
-  ctx.font = 'bold 12px monospace';
-  ctx.textAlign = 'center';
-  ctx.shadowBlur = 8; ctx.shadowColor = color;
-  ctx.fillText(isMe ? 'ТЫ' : 'ВРАГ', p.x, p.y - PLAYER_R - 14);
-  ctx.shadowBlur = 0;
+function handleRecordUpdate(r) {
+  setRecord(r.name, r.weight, r.color);
 }
 
-function drawBackground(t, camX, camY) {
-  ctx.strokeStyle = 'rgba(60,80,160,.10)';
-  ctx.lineWidth = 1;
-  const startX = Math.floor(camX / 40) * 40;
-  const startY = Math.floor(camY / 40) * 40;
-  for (let x = startX; x < camX + W + 40; x += 40) {
-    ctx.beginPath(); ctx.moveTo(x, camY); ctx.lineTo(x, camY + H); ctx.stroke();
-  }
-  for (let y = startY; y < camY + H + 40; y += 40) {
-    ctx.beginPath(); ctx.moveTo(camX, y); ctx.lineTo(camX + W, y); ctx.stroke();
-  }
+function setRecord(name, weight, color) {
+  game.recordWeight = weight;
+  game.recordName = name;
+  updateRecordLabel(name, weight.toFixed(2) + ' кг', color);
 }
 
-/* ============ INPUT ============ */
+/* ============================================================
+   СТАРТ ИГРЫ
+   ============================================================ */
+function startGame() {
+  if (game.started) return;
+  game.started = true;
+  loginScreen.classList.add('hide');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('nameHud').textContent = game.myName;
+  // обновить спрайт имени
+  myNameSprite.material.map.dispose();
+  const newSprite = makeNameSprite(game.myName);
+  myCharacter.remove(myNameSprite);
+  myNameSprite.material = newSprite.material;
+  myNameSprite.scale.copy(newSprite.scale);
+  updateHUD();
+}
+
+/* ============================================================
+   УПРАВЛЕНИЕ
+   ============================================================ */
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (k === 'w' || e.key === 'ArrowUp') state.input.up = 1;
-  if (k === 's' || e.key === 'ArrowDown') state.input.down = 1;
-  if (k === 'a' || e.key === 'ArrowLeft') { state.input.left = 1; state.input.turnLeft = 1; state.useMouseAim = false; }
-  if (k === 'd' || e.key === 'ArrowRight') { state.input.right = 1; state.input.turnRight = 1; state.useMouseAim = false; }
+  keys[k] = true;
+  if (k === 'e') toggleMode();
+  if (k === 'f') startFishing();
 });
 window.addEventListener('keyup', e => {
-  const k = e.key.toLowerCase();
-  if (k === 'w' || e.key === 'ArrowUp') state.input.up = 0;
-  if (k === 's' || e.key === 'ArrowDown') state.input.down = 0;
-  if (k === 'a' || e.key === 'ArrowLeft') { state.input.left = 0; state.input.turnLeft = 0; }
-  if (k === 'd' || e.key === 'ArrowRight') { state.input.right = 0; state.input.turnRight = 0; }
+  keys[e.key.toLowerCase()] = false;
 });
-cv.addEventListener('mousemove', e => {
-  state.useMouseAim = true;
-  const r = cv.getBoundingClientRect();
-  state.input.aimX = e.clientX - r.left;
-  state.input.aimY = e.clientY - r.top;
-});
-cv.addEventListener('mousedown', e => { if (e.button === 0) state.input.shoot = true; });
-window.addEventListener('mouseup', e => { if (e.button === 0) state.input.shoot = false; });
 
-/* ============ JOYSTICK ============ */
-const joy = document.getElementById('joystick');
-const knob = document.getElementById('knob');
-let joyActive = false, joyCenter = { x: 0, y: 0 };
-
-function joyStart(e) {
-  e.preventDefault();
-  joyActive = true;
-  const r = joy.getBoundingClientRect();
-  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  joyMove(e);
+function toggleMode() {
+  if (game.mode === 'walk') {
+    const dx = myCharacter.position.x - myBoat.position.x;
+    const dz = myCharacter.position.z - myBoat.position.z;
+    if (Math.hypot(dx, dz) < 10) {
+      game.mode = 'boat';
+      myCharacter.visible = false;
+      updateHUD();
+    }
+  } else {
+    const landPos = findNearestLand(myBoat.position.x, myBoat.position.z);
+    if (landPos) {
+      game.mode = 'walk';
+      myCharacter.position.set(landPos.x, WORLD.shoreHeight, landPos.z);
+      myCharacter.visible = true;
+      updateHUD();
+    }
+  }
 }
-function joyMove(e) {
-  if (!joyActive) return;
+
+function findNearestLand(x, z) {
+  const candidates = [];
+  const dN = Math.abs(z + lakeHalf);
+  const dS = Math.abs(z - lakeHalf);
+  const dW = Math.abs(x + lakeHalf);
+  const dE = Math.abs(x - lakeHalf);
+  const min = Math.min(dN, dS, dW, dE);
+  if (min === dN) candidates.push({ x, z: -lakeHalf - 6 });
+  if (min === dS) candidates.push({ x, z: lakeHalf + 6 });
+  if (min === dW) candidates.push({ x: -lakeHalf - 6, z });
+  if (min === dE) candidates.push({ x: lakeHalf + 6, z });
+  for (const isl of islands) {
+    if (Math.hypot(x - isl.x, z - isl.z) < isl.radius + 12) {
+      candidates.push({ x: isl.x + isl.radius * 0.7, z: isl.z });
+    }
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  return candidates[0];
+}
+
+/* ============================================================
+   РЫБАЛКА
+   ============================================================ */
+function startFishing() {
+  if (!game.started) return;
+  if (game.fishing.active) {
+    // если уже рыбачим — попытка вытянуть
+    if (game.fishing.state === 'bite') {
+      reelIn();
+    }
+    return;
+  }
+  if (game.mode !== 'boat') {
+    showCatchPopup('Нужно быть в лодке', 'Сядь в лодку (E)');
+    return;
+  }
+  // заброс
+  game.fishing.active = true;
+  game.fishing.state = 'waiting';
+  game.fishing.timer = 2 + Math.random() * 4; // 2-6 секунд до поклёвки
+  // создать поплавок
+  const bobber = new THREE.Mesh(
+    new THREE.SphereGeometry(0.2, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xff4040, emissive: 0xff2020, emissiveIntensity: 0.5 })
+  );
+  const bx = myBoat.position.x + Math.sin(game.boatAngle) * 8;
+  const bz = myBoat.position.z + Math.cos(game.boatAngle) * 8;
+  bobber.position.set(bx, WORLD.waterLevel + 0.1, bz);
+  scene.add(bobber);
+  game.fishing.bobber = bobber;
+  updateHUD();
+}
+
+function reelIn() {
+  if (game.fishing.state !== 'bite') return;
+  // поймали!
+  const fish = game.fishing.fish;
+  if (game.fishing.bobber) scene.remove(game.fishing.bobber);
+  game.fishing.active = false;
+  game.fishing.state = 'idle';
+  game.fishing.bobber = null;
+  game.fishing.fish = null;
+  // счёт
+  game.myScore = (game.myScore || 0) + 1;
+  showCatchPopup(fish.name, fish.weight.toFixed(2) + ' кг');
+  // рекорд
+  if (fish.weight > (game.recordWeight || 0)) {
+    setRecord(game.myName, fish.weight, fish.color);
+    sendRecord();
+  }
+  // broadcast
+  sendEvent({ type: 'catch', name: game.myName, weight: fish.weight, color: fish.color });
+  updateHUD();
+}
+
+function updateFishing(dt) {
+  const f = game.fishing;
+  if (!f.active) return;
+
+  if (f.bobber) {
+    f.bobber.position.y = WORLD.waterLevel + 0.1 + Math.sin(clock.elapsedTime * 3) * 0.05;
+  }
+
+  if (f.state === 'waiting') {
+    f.timer -= dt;
+    if (f.timer <= 0) {
+      // поклёвка
+      f.state = 'bite';
+      // выбрать рыбу
+      const roll = Math.random() * 100;
+      let acc = 0;
+      let chosen = FISH_TYPES[0];
+      for (const ft of FISH_TYPES) {
+        acc += ft.chance;
+        if (roll <= acc) { chosen = ft; break; }
+      }
+      const weight = chosen.minW + Math.random() * (chosen.maxW - chosen.minW);
+      f.fish = { ...chosen, weight };
+      // визуальный сигнал
+      if (f.bobber) {
+        f.bobber.material.color.setHex(0x00ff00);
+        f.bobber.material.emissive.setHex(0x00ff00);
+      }
+      updateHUD();
+    }
+  }
+}
+
+/* ============================================================
+   ПОПАП ПОИМКИ
+   ============================================================ */
+const catchPopup = document.getElementById('catchPopup');
+const catchName = document.getElementById('catchName');
+const catchWeight = document.getElementById('catchWeight');
+
+function showCatchPopup(name, weight) {
+  catchName.textContent = name;
+  catchWeight.textContent = weight;
+  catchPopup.classList.add('show');
+  setTimeout(() => catchPopup.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   СИНХРОНИЗАЦИЯ
+   ============================================================ */
+let lastSync = 0;
+function sendState() {
+  if (!game.channel) return;
+  const now = performance.now();
+  if (now - lastSync < 100) return;
+  lastSync = now;
+  const state = {
+    id: game.myId,
+    name: game.myName,
+    mode: game.mode,
+    x: myCharacter.position.x,
+    z: myCharacter.position.z,
+    angle: myCharacter.rotation.y,
+    boatX: myBoat.position.x,
+    boatZ: myBoat.position.z,
+    boatAngle: game.boatAngle,
+  };
+  game.channel.send({ type: 'broadcast', event: 'state', payload: state });
+}
+
+function sendEvent(ev) {
+  if (!game.channel) return;
+  game.channel.send({ type: 'broadcast', event: 'event', payload: { ...ev, id: game.myId } });
+}
+
+function sendRecord() {
+  if (!game.channel) return;
+  game.channel.send({
+    type: 'broadcast', event: 'record',
+    payload: { name: game.myName, weight: game.recordWeight, color: game.recordColor }
+  });
+}
+
+/* ============================================================
+   ДЖОЙСТИК И КНОПКИ (телефон)
+   ============================================================ */
+const joyEl = document.getElementById('joystick');
+const knobEl = document.getElementById('knob');
+let joyTouchId = null;
+
+joyEl.addEventListener('touchstart', e => {
   e.preventDefault();
-  const t = e.touches ? e.touches[0] : e;
-  const dx = t.clientX - joyCenter.x;
-  const dy = t.clientY - joyCenter.y;
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  game.joystick.active = true;
+  updateJoystick(t);
+}, { passive: false });
+joyEl.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (t.identifier === joyTouchId) updateJoystick(t);
+}, { passive: false });
+joyEl.addEventListener('touchend', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (t.identifier === joyTouchId) {
+    joyTouchId = null;
+    game.joystick.active = false;
+    game.joystick.x = 0; game.joystick.y = 0;
+    knobEl.style.transform = 'translate(-50%, -50%)';
+  }
+}, { passive: false });
+
+function updateJoystick(t) {
+  const r = joyEl.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  let dx = t.clientX - cx, dy = t.clientY - cy;
   const max = 50;
   const len = Math.hypot(dx, dy);
-  const kx = len > max ? dx / len * max : dx;
-  const ky = len > max ? dy / len * max : dy;
-  knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
-  state.input.left = kx < -15 ? 1 : 0;
-  state.input.right = kx > 15 ? 1 : 0;
-  state.input.up = ky < -15 ? 1 : 0;
-  state.input.down = ky > 15 ? 1 : 0;
-}
-function joyEnd() {
-  joyActive = false;
-  knob.style.transform = 'translate(-50%, -50%)';
-  state.input.left = state.input.right = state.input.up = state.input.down = 0;
-}
-joy.addEventListener('touchstart', joyStart, { passive: false });
-joy.addEventListener('touchmove', joyMove, { passive: false });
-joy.addEventListener('touchend', joyEnd);
-joy.addEventListener('touchcancel', joyEnd);
-
-const shootBtn = document.getElementById('shootBtn');
-shootBtn.addEventListener('touchstart', e => { e.preventDefault(); state.input.shoot = true; }, { passive: false });
-shootBtn.addEventListener('touchend', e => { e.preventDefault(); state.input.shoot = false; }, { passive: false });
-
-/* ============ END ============ */
-function endGame(iWon) {
-  if (state.ended) return;
-  state.ended = true;
-  document.getElementById('endTitle').textContent = iWon ? '🏆 ПОБЕДА' : '💀 ПОРАЖЕНИЕ';
-  document.getElementById('endText').textContent = iWon
-    ? 'Ты доказал, что мир не матрица. Или доказал, что матрица — это ты.'
-    : 'Сущность нарисовала тебя. В следующий раз рисуй быстрее.';
-  endScreen.style.display = 'flex';
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  knobEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  game.joystick.x = dx / max;
+  game.joystick.y = dy / max;
 }
 
-function updateScoreUI() {
-  const me = state.players[state.me];
-  const enemy = state.players[state.me === 'p1' ? 'p2' : 'p1'];
-  if (me) document.getElementById('s1').textContent = me.score || 0;
-  if (enemy) document.getElementById('s2').textContent = enemy.score || 0;
+const actionBtn = document.getElementById('actionBtn');
+actionBtn.addEventListener('touchstart', e => { e.preventDefault(); toggleMode(); }, { passive: false });
+
+const fishBtn = document.getElementById('fishBtn');
+fishBtn.addEventListener('touchstart', e => { e.preventDefault(); startFishing(); }, { passive: false });
+
+/* Камера — свайп по экрану */
+let camTouchId = null, lastCamX = 0, lastCamY = 0;
+renderer.domElement.addEventListener('touchstart', e => {
+  if (e.target === renderer.domElement) {
+    const t = e.changedTouches[0];
+    camTouchId = t.identifier;
+    lastCamX = t.clientX; lastCamY = t.clientY;
+  }
+}, { passive: false });
+renderer.domElement.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) if (t.identifier === camTouchId) {
+    const dx = t.clientX - lastCamX, dy = t.clientY - lastCamY;
+    game.camAngle -= dx * 0.008;
+    game.camPitch = Math.max(0.1, Math.min(1.2, game.camPitch + dy * 0.006));
+    lastCamX = t.clientX; lastCamY = t.clientY;
+  }
+}, { passive: false });
+renderer.domElement.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === camTouchId) camTouchId = null;
+});
+
+/* Мышь — камера (ПК) */
+let mouseDown = false, lastMX = 0, lastMY = 0;
+renderer.domElement.addEventListener('mousedown', e => {
+  mouseDown = true; lastMX = e.clientX; lastMY = e.clientY;
+});
+window.addEventListener('mouseup', () => mouseDown = false);
+window.addEventListener('mousemove', e => {
+  if (!mouseDown) return;
+  const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+  game.camAngle -= dx * 0.006;
+  game.camPitch = Math.max(0.1, Math.min(1.2, game.camPitch + dy * 0.005));
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+/* ============================================================
+   HUD
+   ============================================================ */
+function updateHUD() {
+  const modeText = document.getElementById('modeText');
+  const hintText = document.getElementById('hintText');
+  if (game.mode === 'walk') {
+    modeText.textContent = '🚶 На суше';
+    hintText.textContent = 'WASD · E — лодка · F — удочка';
+  } else {
+    modeText.textContent = '🛶 В лодке';
+    hintText.textContent = 'W/S — вперёд/назад · A/D — поворот · E — выйти · F — удочка';
+  }
+  if (game.fishing.state === 'bite') {
+    modeText.textContent = '🐟 КЛЮЁТ! Жми F!';
+  } else if (game.fishing.state === 'waiting') {
+    modeText.textContent = '🎣 Ждём поклёвку...';
+  }
 }
 
-function flashDamage() {
-  document.body.style.background = '#3a0010';
-  setTimeout(() => { document.body.style.background = ''; }, 120);
+/* ============================================================
+   ИГРОВОЙ ЦИКЛ
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function update(dt) {
+  waterMat.uniforms.uTime.value = clock.elapsedTime;
+  if (game.mode === 'walk') updateWalk(dt);
+  else updateBoat(dt);
+  updateFishing(dt);
+  updateCamera(dt);
+  sendState();
 }
 
-/* ============ UTILS ============ */
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-/* ============ SOUND ============ */
-let ac;
-function playSound(freq, dur) {
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'square'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.06, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    o.connect(g).connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + dur);
-  } catch (e) {}
+function updateWalk(dt) {
+  const moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + game.joystick.x;
+  const moveZ = (keys.s ? 1 : 0) - (keys.w ? 1 : 0) + game.joystick.y;
+  const len = Math.hypot(moveX, moveZ);
+  const speed = 8;
+  if (len > 0.1) {
+    const nx = moveX / len, nz = moveZ / len;
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    camDir.y = 0; camDir.normalize();
+    const camRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
+    const move = new THREE.Vector3()
+      .addScaledVector(camRight, nx * speed * dt)
+      .addScaledVector(camDir, -nz * speed * dt);
+    myCharacter.position.x += move.x;
+    myCharacter.position.z += move.z;
+    myCharacter.rotation.y = lerpAngle(myCharacter.rotation.y, Math.atan2(move.x, move.z), 0.2);
+    myCharacter.userData.walkPhase += dt * 10;
+    const swing = Math.sin(myCharacter.userData.walkPhase) * 0.3;
+    myCharacter.children.forEach((c, i) => {
+      if (c.geometry && c.geometry.type === 'CapsuleGeometry' && c.position.y < 0.5) {
+        c.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
+      }
+    });
+  }
+  const half = WORLD.size * 0.65;
+  myCharacter.position.x = Math.max(-half, Math.min(half, myCharacter.position.x));
+  myCharacter.position.z = Math.max(-half, Math.min(half, myCharacter.position.z));
+  if (isInWater(myCharacter.position.x, myCharacter.position.z)) {
+    myCharacter.position.y = Math.max(WORLD.waterLevel - 0.5, myCharacter.position.y - dt * 5);
+  } else {
+    myCharacter.position.y = WORLD.shoreHeight;
+  }
 }
 
-/* ============ RESIZE ============ */
-function resize() {
-  W = cv.clientWidth; H = cv.clientHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
+function updateBoat(dt) {
+  let forward = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - game.joystick.y;
+  let turn = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + game.joystick.x;
+  if (Math.abs(forward) < 0.1) forward = 0;
+  if (Math.abs(turn) < 0.1) turn = 0;
+  game.boatSpeed += forward * 20 * dt;
+  game.boatSpeed *= 0.96;
+  game.boatSpeed = Math.max(-8, Math.min(14, game.boatSpeed));
+  game.boatAngle += turn * 1.8 * dt;
+  const vx = Math.sin(game.boatAngle) * game.boatSpeed;
+  const vz = Math.cos(game.boatAngle) * game.boatSpeed;
+  const nx = myBoat.position.x + vx * dt;
+  const nz = myBoat.position.z + vz * dt;
+  if (!isInWater(nx, nz)) {
+    game.boatSpeed *= -0.3;
+  } else {
+    myBoat.position.x = nx;
+    myBoat.position.z = nz;
+  }
+  myBoat.rotation.y = game.boatAngle;
+  myBoat.position.y = WORLD.waterLevel + Math.sin(clock.elapsedTime * 1.5) * 0.15;
+  myBoat.rotation.z = Math.sin(clock.elapsedTime * 1.2) * 0.03;
+  myBoat.rotation.x = Math.sin(clock.elapsedTime * 0.9) * 0.02;
 }
-window.addEventListener('resize', resize);
-resize();
 
-/* ============ START ============ */
-requestAnimationFrame(loop);
+function updateCamera(dt) {
+  const target = game.mode === 'walk' ? myCharacter.position : myBoat.position;
+  const targetY = game.mode === 'walk' ? 2.5 : 1.5;
+  const dist = game.mode === 'walk' ? 14 : 18;
+  const height = Math.sin(game.camPitch) * dist;
+  const horiz = Math.cos(game.camPitch) * dist;
+  const camX = target.x + Math.sin(game.camAngle) * horiz;
+  const camZ = target.z + Math.cos(game.camAngle) * horiz;
+  const camY = target.y + height + 4;
+  camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 1 - Math.pow(0.001, dt));
+  camera.lookAt(target.x, target.y + targetY, target.z);
+}
+
+/* ============================================================
+   ВСПОМОГАТЕЛЬНЫЕ
+   ============================================================ */
+function isInWater(x, z) {
+  if (Math.abs(x) < lakeHalf && Math.abs(z) < lakeHalf) {
+    for (const isl of islands) {
+      if (Math.hypot(x - isl.x, z - isl.z) < isl.radius) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function lerpAngle(a, b, t) {
+  let diff = b - a;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
+
+/* ============================================================
+   RESIZE / ЗАПУСК
+   ============================================================ */
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  renderer.render(scene, camera);
+}
+animate();
 </script>
 </body>
 </html>
